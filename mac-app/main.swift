@@ -12,6 +12,49 @@ let appScheme = "app"
 let appHost = "local"
 let slothType = UTType(exportedAs: "tw.johnnylin.figurelab.sloth", conformingTo: .png)
 
+// Keep access to the user-chosen URL in AppKit. The page receives a session
+// token only. A stale token or a changed file must not replace another project.
+struct ProjectDestination {
+    let url: URL
+    let token: String
+    private let modified: Date?
+    private let size: Int?
+
+    init(_ url: URL, token: String = UUID().uuidString) throws {
+        let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+        self.url = url
+        self.token = token
+        modified = values.contentModificationDate
+        size = values.fileSize
+    }
+
+    func replace(with data: Data) throws -> ProjectDestination {
+        let current = try ProjectDestination(URL(fileURLWithPath: url.path))
+        guard modified != nil, current.modified == modified, current.size == size else {
+            throw NSError(domain: "FigureLab", code: 2, userInfo: [
+                NSLocalizedDescriptionKey: "原檔已在其他地方變更，請使用「另存新檔」以保留兩份內容。"])
+        }
+        try data.write(to: url, options: .atomic)
+        return try ProjectDestination(URL(fileURLWithPath: url.path), token: token)
+    }
+}
+
+final class EditorView: WKWebView {
+    var openDropped: (([URL]) -> Void)?
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        // WKWebView drops deliver a File without write access. Keep original
+        // URLs for project drops and leave image drops and layer sorting alone.
+        if let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty,
+           urls.allSatisfy({ $0.pathExtension.lowercased() == "sloth" }) {
+            openDropped?(urls)
+            return true
+        }
+        return super.performDragOperation(sender)
+    }
+}
+
 final class PageSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else { return }
@@ -32,14 +75,17 @@ final class PageSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
-                        WKNavigationDelegate, WKScriptMessageHandler, NSWindowDelegate {
+final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate,
+                        WKScriptMessageHandler, WKScriptMessageHandlerWithReply, NSWindowDelegate {
     var window: NSWindow!
     var web: WKWebView!
     private var pinchMonitor: Any?
     private var pageReady = false
     private var pendingProjects: [URL] = []
     private var openingProject = false
+    private var project: ProjectDestination?
+    private var writingProject = false
+    private var checkingClose = false
 
     // MARK: launch
 
@@ -47,10 +93,16 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
         let cfg = WKWebViewConfiguration()
         cfg.setURLSchemeHandler(PageSchemeHandler(), forURLScheme: appScheme)
         cfg.userContentController.add(self, name: "figurelab")
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "figurelabFiles")
         cfg.websiteDataStore = .default()
         cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
 
-        web = WKWebView(frame: .zero, configuration: cfg)
+        let editor = EditorView(frame: .zero, configuration: cfg)
+        editor.openDropped = { [weak self] urls in
+            self?.pendingProjects.append(contentsOf: urls)
+            self?.openNextProject()
+        }
+        web = editor
         web.uiDelegate = self
         web.navigationDelegate = self
         web.allowsMagnification = false
@@ -93,7 +145,39 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
         }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        NSApp.terminate(nil)
+        return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if !pageReady { return .terminateNow }
+        guard !checkingClose, window.attachedSheet == nil, !writingProject else { return .terminateCancel }
+        checkingClose = true
+        let finish: (Bool) -> Void = { allow in
+            self.checkingClose = false
+            sender.reply(toApplicationShouldTerminate: allow)
+        }
+        web.evaluateJavaScript("projectCloseState()") { state, _ in
+            if state as? String == "clean" { finish(true); return }
+            if state as? String == "saving" { finish(false); return }
+            let panel = NSAlert()
+            panel.messageText = "離開前要儲存專案嗎？"
+            panel.informativeText = "未儲存的變更會遺失。去背、變形與裁切預覽需先套用才會存入專案。"
+            panel.addButton(withTitle: "儲存")
+            panel.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
+            panel.addButton(withTitle: "不儲存")
+            panel.beginSheetModal(for: self.window) { response in
+                if response != .alertFirstButtonReturn { finish(response == .alertThirdButtonReturn); return }
+                self.web.callAsyncJavaScript("return await saveProject() && !hasChanges()",
+                    arguments: [:], in: nil, in: .page) { result in
+                    if case .success(let ok) = result { finish(ok as? Bool == true) }
+                    else { finish(false) }
+                }
+            }
+        }
+        return .terminateLater
+    }
 
     // Finder may deliver files before the WebKit editor has finished loading.
     // Queue explicit opens; an ordinary launch still starts with a blank canvas.
@@ -105,10 +189,11 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         pageReady = false
+        project = nil
     }
 
     private func openNextProject() {
-        guard pageReady, !openingProject, !pendingProjects.isEmpty else { return }
+        guard pageReady, !openingProject, !writingProject, !pendingProjects.isEmpty else { return }
         openingProject = true
         let url = pendingProjects.removeFirst()
         window.makeKeyAndOrderFront(nil)
@@ -119,12 +204,14 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
                     throw NSError(domain: "FigureLab", code: 1,
                         userInfo: [NSLocalizedDescriptionKey: "請選擇不超過 512 MB 的 FigureLab 專案檔。"])
                 }
-                let data = try Data(contentsOf: url)
+                let file = url.pathExtension.lowercased() == "sloth" ? try ProjectDestination(url) : nil
+                let data = try Data(contentsOf: url).base64EncodedString()
                 DispatchQueue.main.async {
-                    self.web.callAsyncJavaScript("return await window.flOpenProject(data, name)",
-                        arguments: ["data": data.base64EncodedString(), "name": url.lastPathComponent],
+                    self.web.callAsyncJavaScript("return await window.flOpenProject(data, name, token)",
+                        arguments: ["data": data, "name": url.lastPathComponent, "token": file?.token ?? ""],
                         in: nil, in: .page) { result in
                         if case .failure(let error) = result { self.alert("無法開啟專案", error.localizedDescription) }
+                        else { self.project = file }
                         self.openingProject = false
                         self.openNextProject()
                     }
@@ -190,7 +277,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
         fileMenu.addItem(item("匯入圖片／PSD／AI…", #selector(cmdImport), "i"))
         fileMenu.addItem(.separator())
         fileMenu.addItem(item("開啟專案…", #selector(cmdOpen), "o"))
-        fileMenu.addItem(item("儲存專案…", #selector(cmdSave), "s"))
+        fileMenu.addItem(item("儲存專案", #selector(cmdSave), "s"))
+        fileMenu.addItem(item("另存新檔…", #selector(cmdSaveAs), "s", [.command, .shift]))
         fileMenu.addItem(.separator())
         fileMenu.addItem(item("匯出 PNG…", #selector(cmdPNG), "e"))
         fileMenu.addItem(item("匯出 JPEG…", #selector(cmdJPG), "e", [.command, .option]))
@@ -304,6 +392,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
     @objc func cmdImport() { send("import") }
     @objc func cmdOpen() { send("open") }
     @objc func cmdSave() { send("save") }
+    @objc func cmdSaveAs() { send("saveAs") }
     @objc func cmdPNG() { send("png") }
     @objc func cmdSVG() { send("svg") }
     @objc func cmdUndo() { send("undo") }
@@ -405,11 +494,80 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
 
     // MARK: JS → native
 
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler reply: @escaping (Any?, String?) -> Void) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == appScheme,
+              let body = message.body as? [String: Any], body["cmd"] as? String == "saveProject",
+              let b64 = body["data"] as? String, let token = body["token"] as? String,
+              !openingProject, !writingProject else {
+            reply(nil, "正在處理其他檔案，請稍後再試。")
+            return
+        }
+        writingProject = true
+        let finish: (ProjectDestination?, String?) -> Void = { destination, error in
+            self.writingProject = false
+            if let file = destination {
+                self.project = file
+                reply(["token": file.token, "name": file.url.lastPathComponent], nil)
+            } else {
+                reply(nil, error)
+            }
+            self.openNextProject()
+        }
+        let write: (URL, ProjectDestination?) -> Void = { url, original in
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard let data = Data(base64Encoded: b64), !data.isEmpty else {
+                    DispatchQueue.main.async { finish(nil, "專案資料不完整。") }
+                    return
+                }
+                do {
+                    let file: ProjectDestination
+                    if let original {
+                        file = try original.replace(with: data)
+                    } else {
+                        try data.write(to: url, options: .atomic)
+                        file = try ProjectDestination(URL(fileURLWithPath: url.path))
+                    }
+                    DispatchQueue.main.async { finish(file, nil) }
+                } catch {
+                    DispatchQueue.main.async { finish(nil, error.localizedDescription + "\n請嘗試「另存新檔」。") }
+                }
+            }
+        }
+        if !token.isEmpty {
+            guard let original = project, original.token == token else {
+                finish(nil, "原專案已關閉，請使用「另存新檔」。")
+                return
+            }
+            write(original.url, original)
+            return
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = body["name"] as? String ?? "FigureLab.sloth"
+        panel.allowedContentTypes = [slothType]
+        panel.canCreateDirectories = true
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url else { finish(nil, nil); return }
+            write(url, nil)
+        }
+    }
+
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any],
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == appScheme,
+              let body = message.body as? [String: Any],
               let cmd = body["cmd"] as? String else { return }
         if cmd == "ready" { pageReady = true; openNextProject(); return }
         if cmd == "closeWindow" { window.performClose(nil); return }
+        if cmd == "openProject" {
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = [slothType, .png, .json]
+            panel.beginSheetModal(for: window) { response in
+                guard response == .OK, let url = panel.url else { return }
+                self.pendingProjects.append(url)
+                self.openNextProject()
+            }
+            return
+        }
         if cmd == "save" {
             let name = body["name"] as? String ?? "figure"
             let b64 = body["data"] as? String ?? ""
@@ -417,9 +575,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
             let panel = NSSavePanel()
             panel.nameFieldStringValue = name
             panel.canCreateDirectories = true
-            if name.lowercased().hasSuffix(".sloth") {
-                panel.allowedContentTypes = [slothType]
-            } else if let ext = name.split(separator: ".").last,
+            if let ext = name.split(separator: ".").last,
                let type = UTType(filenameExtension: String(ext)) {
                 panel.allowedContentTypes = [type]
             }
@@ -471,8 +627,12 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate,
     }
 }
 
+#if NATIVE_SAVE_TEST
+runNativeSaveTest()
+#else
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 let controller = Controller()
 app.delegate = controller
 app.run()
+#endif

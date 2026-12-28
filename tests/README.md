@@ -40,3 +40,43 @@ type, the native Finder-open bridge, and compatibility with `.figurelab.png`.
 
 The tests need a macOS graphical session. All test windows and data stores are
 owned by the runner, which exits after reporting success or failure.
+
+## Generated fixtures and benchmarks
+
+From the repository root, after compiling the runner above, run
+
+```sh
+for suite in project workspace render paper layer-import psd-text preview group-order; do
+  /tmp/figurelab-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/$suite-regression.js" "$PWD/artifacts" || exit 1
+done
+/tmp/figurelab-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/performance.js" "$PWD/artifacts"
+```
+
+- `workspace` tests file destinations, changed-on-disk detection, cancellation,
+  keyboard shortcuts, edits during save, undo and multi-tab merges.
+- `paper` measures on-screen A4 proportions, first-import behaviour, pixel
+  dimensions, SVG physical sizes and both 300 ppi PDF MediaBoxes.
+- `layer-import` builds PDF 1.5 fixtures with optional content. Both .ai and
+  .pdf extensions exercise the PDF-compatible path. It checks stacking,
+  transparency, label placement, rotation, edits, reopening and safe fallback.
+- `psd-text` builds PSD/PSB type descriptors and tests supported and unsupported styles.
+- `group-order` checks folder membership, layering, visibility, duplication,
+  alignment, distribution, undo and project reopening.
+- `preview` tests reversible background and warp previews, stale work and mask equivalence.
+- `performance.js` reports warm medians for synchronous SVG updates, mask
+  calculation, PNG conversion and project encoding. Run the same script with
+  the same engine on each revision. It does not measure time to display a frame.
+
+## Native disk writes
+
+```sh
+swiftc -module-cache-path /tmp/figurelab-swift-cache -D NATIVE_SAVE_TEST mac-app/main.swift tests/native-save.swift -o /tmp/figurelab-native-save
+/tmp/figurelab-native-save "$PWD/figure-editor.html"
+```
+
+This test delivers a temporary .sloth through the app's file-open delegate,
+dispatches Cmd+Shift+S and Cmd+S through AppKit's menu, verifies the
+Save As command, writes twice, and checks that external changes block the
+next write. The native Save As panel is intercepted before it opens.
+For actual Chromium pointer events, offline startup and FileSystemFileHandle
+tests, follow [the preview instructions](../preview/README.md).

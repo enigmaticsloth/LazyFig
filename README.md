@@ -1,7 +1,10 @@
 # FigureLab
 
 A figure-layout and annotation editor for scientific publishing, built as a single
-self-contained HTML file plus a tiny native macOS shell.
+self-contained HTML file. A native macOS shell and an installable Mac/Windows
+web preview both use the same editor and project format.
+
+[中文操作與效能盤點](UX-review.md) · [Mac / Windows 預覽版](preview/README.md)
 
 It exists because assembling a journal figure usually means bouncing between
 Photoshop and Illustrator for what is, in the end, a small set of operations:
@@ -23,18 +26,26 @@ in a browser, or run the macOS app.
   PSD natively. Handles 8/16/32-bit, RGB / Grayscale / CMYK, raw and RLE
   compression. On import you can either flatten the file or **split it into its
   individual layers**, each becoming a separately selectable, movable object with
-  its original layer name. The document's own resolution (image resource 1005) is
+  its original layer name. Simple single-style Photoshop type layers can become
+  editable labels. The document's own resolution (image resource 1005) is
   read, so a 300 ppi A4 file arrives as 2480 × 3508 px at exactly 210 × 297 mm.
-- **Illustrator / PDF (`.ai`, `.pdf`)** — modern `.ai` files are PDF documents, so
-  they are rasterised at print resolution with a bundled copy of pdf.js and
-  trimmed of the artboard's empty margin.
+- **Illustrator / PDF (`.ai`, `.pdf`)** — the bundled pdf.js reads the first
+  PDF-compatible page. Independent PDF optional content groups can be placed
+  as named, aligned layers with their initial visibility. Compatible labels
+  can be separated as editable text even on some unlayered pages. Choose
+  **合成單張圖** to keep the rendered appearance. For Illustrator files without
+  public layers, export a PDF with [Acrobat layers from top-level layers](https://helpx.adobe.com/illustrator/desktop/save-and-export/export-files-to-different-formats/pdf-x-standards-compatibility-general-options.html).
 - **Ordinary images** — PNG, JPEG, TIFF, WebP, by file picker, drag-and-drop, or
   paste from the clipboard.
 
 ### Layout
 
-- Layer panel listing every object: click to select, drag to reorder, double-click
-  to rename, toggle visibility.
+- Layer panel with named, collapsible folders. Shift-click rows and choose
+  **建立群組** or Cmd/Ctrl+G. A folder moves, aligns and reorders as one unit.
+  Click its disclosure arrow to fold, the circle to hide or show, and the name
+  twice to rename. Drag a layer to the middle of a folder header to join it.
+  Cmd/Ctrl+Shift+G ungroups. Grouping several folders combines their members
+  into one level.
 - Alignment (left / centre / right / top / middle / bottom) against the canvas for
   a single object, or against the selection when several are chosen, plus
   distribute-evenly for three or more.
@@ -61,7 +72,10 @@ in a browser, or run the macOS app.
 - Dashed and dotted strokes with independent dash length and gap.
 - **Corner radius** on rectangles: drag the corner widget on the canvas, or type
   an exact radius.
-- Text with font family, size, weight, style and colour.
+- Text with font family, size, weight, style and colour. With **V**, click to
+  select, drag to move, double-click or press Enter to edit. With **T**, click
+  existing text to edit it or click empty space to add a label. Enter inserts a
+  newline. Cmd/Ctrl+Enter commits, Esc cancels.
 
 ### Image editing
 
@@ -106,13 +120,20 @@ export also embeds the originals. New image imports retain their full pixel
 dimensions instead of being silently reduced to a 5000-pixel long edge.
 
 New documents can be started at A4 or A3 in either orientation, at single- or
-double-column journal widths, or at a custom size in millimetres.
+double-column journal widths, or at a custom size in millimetres. The selected
+paper size survives the first import. Only an automatic blank canvas adopts
+the source dimensions. A custom export width belongs to the current tab.
 
 ---
 
 ## Running it
 
 ### In a browser
+
+For the Mac/Windows preview, open the HTML in Chrome or Edge. To build
+the ZIP or install an offline app window, see [preview/README.md](preview/README.md).
+Only installation of the preview and packaging use Python. The standalone
+editor and the native Mac app do not require Python.
 
 Open `figure-editor.html`. That is the whole application — one file, no server,
 no installation. Each launch (or browser refresh) starts with a blank canvas.
@@ -129,6 +150,13 @@ content. **Open project** and drag-and-drop also work. The preview uses original
 images at detail-preserving resolution, independent of export-panel settings.
 Old `.json` and `.figurelab.png` projects can still be opened and saved in the
 new format. On Macs without FigureLab, a copy renamed to `.png` can be previewed.
+
+Cmd/Ctrl+S writes back to the opened or last saved `.sloth` in the Mac app
+and in browsers with [writable file handles](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access).
+Cmd/Ctrl+Shift+S chooses a new destination. The first save after merging
+projects, restoring a backup, or converting a legacy file asks for a new
+destination because a project contains every open tab. Exports have independent
+destinations. Browsers without write access download a copy.
 
 Save before quitting. Do not edit and overwrite a project PNG in another image
 editor: it may strip the embedded project data. Use **Export** for a flattened
@@ -162,6 +190,8 @@ mac-app/
   build.sh           compiles the binary and assembles FigureLab.app
   icon.html          the app icon, rendered to PNG and then to .icns
   icon-1024.png      rendered icon source
+preview/             optional loopback installer, offline cache, and ZIP builder
+tests/               isolated WebKit, native save, and performance checks
 ```
 
 `FigureLab.app` is a build artifact and is not tracked.
@@ -197,8 +227,13 @@ A few pieces were worth building carefully:
 
 ## Limitations
 
-- Imported `.ai` and `.pdf` artwork becomes a high-resolution raster, not editable
-  vector paths.
+- Imported AI/PDF graphics are raster layers. Illustrator private data and
+  editable paths are unsupported. Nested, interleaved, or partly untagged
+  layers fall back to a composite. Outlines, warped or complex styles, and
+  unreliable glyph mappings keep their pixels. Check font substitutions,
+  spacing and line breaks before publishing.
+- TIFF decoding depends on the browser. Use the Mac app for projects with TIFF
+  sources or convert the originals to PNG before importing in Chromium.
 - Mesh warp is baked into the image when applied; the pins cannot be recovered
   afterwards (undo still works).
 - PSD import reads the composited layer content, so files must be saved from
