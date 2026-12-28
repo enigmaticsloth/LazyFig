@@ -12,6 +12,51 @@ from playwright.sync_api import sync_playwright
 from build import HERE, OUTPUT, PACKAGE
 
 
+def check_language_choice(page, *, preview=False):
+    dialog = page.locator('#languageDlg')
+    dialog.wait_for(state='visible', timeout=5000)
+    assert page.locator('#languageTitle').inner_text() == 'Choose your language'
+    assert not page.locator('#languageClose').is_visible()
+    english = dialog.locator('button[data-language="en"]')
+    chinese = dialog.locator('button[data-language="zh-Hant"]')
+    assert english.is_visible() and chinese.is_visible()
+    page.keyboard.press('Escape')
+    assert dialog.is_visible()
+    english.click()
+    dialog.wait_for(state='hidden', timeout=5000)
+    assert page.evaluate("localStorage.getItem('lazyfig.language')") == 'en'
+    assert page.title().endswith('LazyFig Figure Editor')
+    assert page.locator('#btnSave').inner_text() == 'Save'
+    page.keyboard.press('Control+,')
+    assert page.locator('#languageTitle').inner_text() == 'Settings'
+    assert english.get_attribute('aria-pressed') == 'true'
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='hidden')
+    if preview:
+        page.wait_for_function("document.getElementById('offlineStatus').textContent === 'Ready offline'", timeout=10000)
+        if page.locator('#btnInstall').count():
+            assert page.locator('#btnInstall').inner_text() == 'Install LazyFig'
+
+    page.locator('#btnSettings').click()
+    dialog.wait_for(state='visible', timeout=5000)
+    assert page.locator('#languageClose').is_visible()
+    chinese.click()
+    dialog.wait_for(state='hidden', timeout=5000)
+    assert page.evaluate("localStorage.getItem('lazyfig.language')") == 'zh-Hant'
+    assert page.title().endswith('LazyFig 圖稿編輯器')
+    if preview:
+        assert page.locator('#offlineStatus').inner_text() == '離線就緒'
+        if page.locator('#btnInstall').count():
+            assert page.locator('#btnInstall').inner_text() == '安裝 LazyFig'
+
+
+def check_saved_language(page):
+    page.wait_for_function('autosaveReady', timeout=5000)
+    assert not page.locator('#languageDlg').is_visible(), 'Language chooser reopened after a selection'
+    assert page.evaluate("localStorage.getItem('lazyfig.language')") == 'zh-Hant'
+    assert page.title().endswith('LazyFig 圖稿編輯器')
+
+
 def check_text_tools(page):
     # Build only the fixture in JavaScript. Hit-test rendered SVG glyphs through
     # Chromium, including the pointer capture used by the canvas.
@@ -237,6 +282,13 @@ def check_mesh_warp(page):
             Math.abs((center.qy-center.py) - (added.qy-added.py)) < 0.001;
     }""", old_count), 'Shift-selected pins must move together without moving other pins'
     assert page.evaluate('[snapshot(), undoStack.length]') == initial, 'Preview changed the project'
+    moved = page.evaluate('warpState.pins')
+    for language, label in [('en', 'Apply Warp'), ('zh-Hant', '套用變形')]:
+        page.locator('#btnSettings').click()
+        page.locator(f'#languageDlg [data-language="{language}"]').click()
+        assert page.evaluate('warpState.pins') == moved, 'Language change lost the pending warp'
+        assert page.locator('#warpApply').inner_text() == label
+        assert pins.count() == old_count + 1
     panel.locator('#warpApply').click()
     panel.wait_for(state='hidden')
     assert page.evaluate("""() => {
@@ -263,6 +315,99 @@ def check_mesh_warp(page):
             panel.locator('#warpCancel').click()
         panel.wait_for(state='hidden')
         assert not pins.count() and page.evaluate('[snapshot(), undoStack.length]') == initial
+
+
+def check_vector_warp(page):
+    page.set_default_timeout(4000)
+    page.wait_for_function('autosaveReady')
+    board = page.locator('#layer-board > rect').last.bounding_box()
+    panel = page.locator('#sec-warp')
+    pins = page.locator('[data-warp]')
+    strokes = page.locator('#layer-shapes g[data-id] > path:not([data-hit])')
+
+    def at(x, y):
+        return board['x'] + board['width']*x, board['y'] + board['height']*y
+
+    def drag(start, *points):
+        page.mouse.move(*start)
+        page.mouse.down()
+        for point in points:
+            page.mouse.move(*point, steps=6)
+        page.mouse.up()
+
+    def state():
+        return page.evaluate('[snapshot(), undoStack.length]')
+
+    def bend():
+        pins.first.wait_for()
+        assert panel.is_visible() and pins.count() == 9
+        assert page.evaluate('warpState.vectors?.size === 2'), 'A grouped stroke must target both strokes'
+        # Drag the top and bottom midpoints together, leaving the endpoints fixed.
+        pins.nth(1).click()
+        pins.nth(7).click(modifiers=['Shift'])
+        box = pins.nth(1).bounding_box()
+        x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+        drag((x, y), (x+12, y+26))
+        page.wait_for_function("""() => {
+            const p = warpState.pins;
+            return p[1].qy > p[1].py && Math.abs((p[1].qy-p[1].py) - (p[7].qy-p[7].py)) < .001 &&
+                p[0].qy === p[0].py && p[8].qy === p[8].py;
+        }""")
+        strokes.nth(1).wait_for()
+        assert strokes.first.get_attribute('d') != freehand, 'Freehand preview stayed straight'
+        assert state() == original, 'Preview modified the project or undo history'
+
+    # Draw through the actual canvas tools, including the transition from B to L.
+    page.keyboard.press('b')
+    drag(at(.18, .35), at(.33, .31), at(.5, .23), at(.67, .32), at(.82, .35))
+    page.keyboard.press('l')
+    drag(at(.18, .67), at(.82, .67))
+    page.keyboard.press('v')
+    page.keyboard.press('Control+a')
+    page.locator('#btnGroup').click()
+    original = state()
+    freehand = strokes.first.get_attribute('d')
+    assert page.evaluate("doc.shapes.map(s => s.type).join(',') === 'path,line'")
+    page.locator('#toolWarp').click()
+    bend()
+    page.keyboard.press('Escape')
+    panel.wait_for(state='hidden')
+    assert state() == original and strokes.count() == 1 and strokes.first.get_attribute('d') == freehand
+
+    # Pick just one line with W, then commit the whole group as editable vectors.
+    page.keyboard.press('Escape')
+    assert page.evaluate('!sel.length')
+    page.keyboard.press('w')
+    page.mouse.click(*at(.37, .67))
+    bend()
+    page.keyboard.press('Enter')
+    panel.wait_for(state='hidden')
+    warped = state()
+    assert warped[1] == original[1] + 1 and strokes.count() == 2
+    assert page.evaluate("""() => {
+        const [a,b] = doc.shapes;
+        return doc.shapes.length === 2 && a.group && a.group === b.group &&
+            doc.shapes.every(s => s.type === 'path' && s.pts.length > 2 && !s.asset) &&
+            Math.max(...b.pts.map(p => p.y)) - Math.min(...b.pts.map(p => p.y)) > 5;
+    }"""), 'The bent line and freehand stroke must remain grouped vector paths'
+    page.keyboard.press('Control+z')
+    assert state() == original, 'One undo should restore the freehand stroke and straight line'
+    page.keyboard.press('Control+Shift+z')
+    assert state() == warped, 'Redo should restore the exact warped paths'
+
+    # Hit an interior point on the bent line, away from the selection handles.
+    x, y = strokes.nth(1).evaluate("""p => {
+        const point = p.getPointAtLength(.28*p.getTotalLength()).matrixTransform(p.getScreenCTM());
+        return [point.x, point.y];
+    }""")
+    drag((x, y), (x+24, y-14))
+    assert page.evaluate("""before => {
+        const { shapes } = JSON.parse(before);
+        const dx = doc.shapes[0].pts[0].x - shapes[0].pts[0].x;
+        const dy = doc.shapes[0].pts[0].y - shapes[0].pts[0].y;
+        return dx > 0 && dy < 0 && doc.shapes.every((s,i) => s.pts.every((p,j) =>
+            Math.abs(p.x - shapes[i].pts[j].x - dx) < .001 && Math.abs(p.y - shapes[i].pts[j].y - dy) < .001));
+    }""", warped[0]), 'Dragging the bent line should translate every point in the group'
 
 
 def check_file_handler(page):
@@ -326,9 +471,12 @@ def check(root, browser):
     page = new_page()
     page.goto(editor.as_uri())
     assert page.evaluate("typeof flCommand === 'function' && !document.querySelector('link[rel=manifest]')")
+    check_language_choice(page)
+    page.reload()
+    check_saved_language(page)
     logo = page.get_by_role('img', name='LazyFig', exact=True)
     assert logo.is_visible()
-    for width in (900, 1191, 1440):
+    for width in (900, 951, 1011, 1191, 1241, 1361, 1411, 1440):
         page.set_viewport_size({'width': width, 'height': 720})
         mark = logo.bounding_box()
         new = page.locator('#btnNew').bounding_box()
@@ -356,19 +504,24 @@ def check(root, browser):
     check_mesh_warp(page)
     page.close()
     page = new_page()
+    page.goto(editor.as_uri())
+    check_vector_warp(page)
+    page.close()
+    page = new_page()
     with serve.create_server(port=0) as server:
         origin = f'http://127.0.0.1:{server.server_port}/'
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             page.goto(origin)
+            check_language_choice(page, preview=True)
             page.wait_for_function('!!navigator.serviceWorker.controller', timeout=10000)
-            page.wait_for_function("document.getElementById('offlineStatus').textContent === '離線就緒'", timeout=5000)
             assert page.evaluate("fetch('/serve.py').then(r => r.status)") == 404
             cdp = context.new_cdp_session(page)
             app = cdp.send('Page.getAppManifest')
             assert not app['errors'], app['errors']
             manifest = json.loads(app['data'])
             assert manifest['name'] == 'LazyFig Preview' and manifest['short_name'] == 'LazyFig'
+            assert manifest['lang'] == 'en'
             assert manifest['file_handlers'][0]['accept']['application/x-figurelab-sloth'] == ['.sloth']
             assert manifest['display'] == 'standalone'
             issues = cdp.send('Page.getInstallabilityErrors')['installabilityErrors']
@@ -389,13 +542,15 @@ def check(root, browser):
     """)
     response = page.reload()
     assert response.from_service_worker
-    assert page.evaluate("typeof flCommand === 'function' && document.title.endsWith('LazyFig 圖稿編輯器')")
+    check_saved_language(page)
+    page.wait_for_function("document.getElementById('offlineStatus').textContent === '離線就緒'", timeout=5000)
+    assert page.evaluate("typeof flCommand === 'function'")
     assert page.evaluate("fetch('/icon-512.png').then(r => r.ok)")
     check_file_handler(page)
     assert page.title().endswith('LazyFig 圖稿編輯器')
     assert not errors, errors
     context.close()
-    print(f'PASS Chromium {browser.version}: portable HTML, text selection and editing, layer groups, mesh warp, manifest, installability, offline reload, .sloth launch, Save and Save As')
+    print(f'PASS Chromium {browser.version}: portable HTML, language selection and persistence, text selection and editing, layer groups, raster and vector mesh warp, manifest, installability, offline reload, .sloth launch, Save and Save As')
 
 
 if __name__ == '__main__':

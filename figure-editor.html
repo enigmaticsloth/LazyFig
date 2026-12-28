@@ -3,7 +3,7 @@
      SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0
      LazyFig is licensed under AGPL-3.0-only. The embedded PDF.js library
      and worker retain their Apache-2.0 license. Both texts are under Help. -->
-<title>LazyFig 圖稿編輯器</title>
+<title>LazyFig Figure Editor</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -25,6 +25,8 @@ body{
   background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap;
 }
 #logo{display:block; flex:none; width:114px; height:30px; margin-right:7px;}
+#topbar #btnSettings{padding:5px; min-width:30px;}
+#btnSettings svg{width:17px; height:17px;}
 .tb-sep{width:1px; height:20px; background:var(--line); margin:0 4px;}
 button{
   font:inherit; color:var(--txt); background:transparent; border:1px solid transparent;
@@ -39,18 +41,21 @@ button.ghost{color:var(--mut);}
 button:disabled{opacity:.35; cursor:default; background:transparent;}
 /* button glyphs */
 #topbar button, .sec button{display:inline-flex; align-items:center; justify-content:center; gap:6px;}
-@media(max-width:1360px){
+@media(max-width:1410px){
   #topbar{gap:3px;}
   #logo{width:106px; height:28px; margin-right:3px;}
   #topbar > button{padding:5px 6px; gap:4px;}
 }
-@media(max-width:1190px){
+@media(max-width:1240px){
   #topbar > button:has(svg):not(#btnNew,#btnOpen,#btnImport,#btnSave){font-size:0; gap:0; min-width:32px;}
   #topbar .tb-sep{margin:0 1px;}
 }
-@media(max-width:980px){
+@media(max-width:1010px){
   #topbar{gap:2px; padding-inline:8px;}
   #topbar > button{padding-inline:4px;}
+}
+@media(max-width:950px){
+  html:lang(zh-Hant) #topbar > :is(#btnImport,#btnOpen){font-size:0; gap:0; min-width:32px;}
 }
 @media(max-width:880px){
   #topbar > button:has(svg){font-size:0; gap:0; min-width:32px;}
@@ -178,6 +183,8 @@ button:disabled{opacity:.35; cursor:default; background:transparent;}
 .prow{display:flex; align-items:center; gap:8px; margin-bottom:7px;}
 .prow:last-child{margin-bottom:0;}
 .prow label{color:var(--mut); flex:0 0 58px;}
+html:lang(en) #newDlg .prow label:not(.chk){flex-basis:82px;}
+html:lang(en) #sec-canvas .prow label:not(.chk){flex-basis:66px;}
 .prow .grow{flex:1;}
 input[type=color]{
   width:30px; height:24px; border:1px solid var(--line); border-radius:6px; background:none;
@@ -199,7 +206,8 @@ input[type=checkbox]{accent-color:var(--acc); width:14px; height:14px;}
 .grid2 button,.grid3 button{border:1px solid var(--line); padding:4px 2px; font-size:12px;}
 .posgrid{display:grid; grid-template-columns:auto 1fr auto 1fr; gap:6px; align-items:center;}
 .posgrid span{color:var(--mut); text-align:right;}
-.posgrid input{width:100%;}
+.posgrid input[type=number]{width:100%; min-width:0; padding-inline:3px; font-size:12px;}
+#sec-canvas .posgrid span{font-size:12px;}
 .tgl{border:1px solid var(--line); width:30px;}
 .tgl.on{background:var(--accSoft); color:var(--acc); border-color:var(--acc);}
 #propHint{padding:14px 12px; color:var(--mut); line-height:1.6;}
@@ -261,11 +269,12 @@ input[type=checkbox]{accent-color:var(--acc); width:14px; height:14px;}
 #statusbar .z{display:flex; align-items:center; gap:2px;}
 #statusbar button{padding:2px 7px; color:var(--mut);}
 #statusbar button:hover{color:var(--txt);}
+#statusbar #btnInstall{color:white;}
 #zoomPct{width:48px; text-align:center; font-variant-numeric:tabular-nums; color:var(--txt);}
 /* ---------- help dialog ---------- */
 dialog{
   background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:14px;
-  padding:22px 26px; max-width:520px; width:min(520px,92vw);
+  margin:auto; padding:22px 26px; max-width:520px; width:min(520px,92vw);
 }
 dialog::backdrop{background:rgba(0,0,0,.55);}
 dialog h3{margin-bottom:12px; font-size:15px;}
@@ -282,6 +291,32 @@ kbd{
   padding:1px 5px; font-family:inherit; font-size:11px;
 }
 dialog .close{margin-top:14px; float:right;}
+/* The same chooser opens from Settings without reloading the project. */
+#languageDlg{
+  width:min(392px,calc(100vw - 32px)); margin:auto; padding:28px;
+  background:#23252b; border:1px solid #45474e; border-radius:18px;
+  box-shadow:0 26px 90px #0007,0 6px 16px #0003;
+}
+#languageDlg::backdrop{background:rgba(13,14,18,.68); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);}
+#languageDlg .brand{display:block; width:130px; height:34px; margin:0 0 22px;}
+#languageDlg h2{font-size:22px; font-weight:650; line-height:1.25; letter-spacing:-.3px;}
+#languagePrompt{color:#b8bac4; margin:6px 0 21px; font-size:13px; line-height:1.5;}
+#languageClose{position:absolute; top:14px; right:14px; color:var(--mut); font-size:20px; line-height:1;}
+#languageDlg [data-language]{
+  display:flex; align-items:center; width:100%; min-height:56px; gap:12px;
+  border:1px solid #41434a; padding:11px 15px; border-radius:11px;
+  background:#2b2d34; font-size:15px; font-weight:600;
+}
+#languageDlg [data-language]+[data-language]{margin-top:10px;}
+#languageDlg [data-language]:hover,#languageDlg [data-language]:focus-visible{
+  border-color:#e7a263; background:#37312d; outline:none;
+}
+#languageDlg [data-language] small{color:#b8bac4; font-size:12px; font-weight:400;}
+#languageDlg [data-language] svg{width:18px; height:18px; margin-left:auto; color:#d2d4db;}
+#languageDlg [aria-pressed=true]{border-color:#ce9055; background:#393029;}
+#languageDlg [aria-pressed=true] svg{color:#f3b77e;}
+#languageClose:focus-visible{outline-color:#e7a263;}
+#languageDlg [aria-pressed=true] .next,#languageDlg [aria-pressed=false] .check{display:none;}
 @media (prefers-reduced-motion: no-preference){
   .tool,button{transition:background .12s, color .12s;}
 }
@@ -372,6 +407,12 @@ dialog .close{margin-top:14px; float:right;}
     <div class="tb-sep"></div>
     <button id="btnDel" style="color:var(--danger)">刪除</button>
     <span style="flex:1"></span>
+    <button id="btnSettings" class="ghost" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="languageDlg">
+      <svg class="bi" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 2h4l.6 2.6 1.8 1 2.6-.8 2.1 3.6-2 1.8v3.6l2 1.8-2.1 3.6-2.6-.8-1.8 1L14 22h-4l-.6-2.6-1.8-1-2.6.8-2.1-3.6 2-1.8v-3.6l-2-1.8L5 4.8l2.6.8 1.8-1z"/>
+        <circle cx="12" cy="12" r="3.4"/>
+      </svg>
+    </button>
     <button id="btnHelp" class="ghost">說明 ?</button>
   </header>
 
@@ -388,7 +429,7 @@ dialog .close{margin-top:14px; float:right;}
       <button class="tool" data-tool="crop" title="裁切圖片 (C)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 2.5 V17 H21.5"/><path d="M2.5 7 H17 V21.5"/></svg>
       </button>
-      <button class="tool" id="toolWarp" data-tool="warp" aria-label="網格變形" aria-keyshortcuts="W Meta+Shift+D Control+Shift+D" title="網格變形 (W)　拖曳錨點扭曲圖片">
+      <button class="tool" id="toolWarp" data-tool="warp" aria-label="網格變形" aria-keyshortcuts="W Meta+Shift+D Control+Shift+D" title="網格變形 (W)　拖曳錨點扭曲圖片或線稿">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 4Q13 9 21 3Q16 12 21 21Q10 16 3 21Q8 11 3 4Z"/>
           <path d="M12 6Q15 11 11 19M5 12Q13 15 19 12"/>
@@ -431,7 +472,7 @@ dialog .close{margin-top:14px; float:right;}
 
     <aside id="props">
       <div class="sec" id="sec-warpPick">
-        <h4>網格變形 · 選取圖片</h4>
+        <h4>網格變形 · 選取物件</h4>
         <p id="warpPickHint" role="status"></p>
         <button id="warpPickCancel">取消 (Esc)</button>
       </div>
@@ -484,8 +525,8 @@ dialog .close{margin-top:14px; float:right;}
             <option value="6">6 × 6</option>
           </select>
         </div>
-        <p>拖曳錨點扭曲圖片。按住 <kbd>Shift</kbd> 點選多個錨點，再一起拖曳。</p>
-        <p><kbd>Option</kbd>／<kbd>Alt</kbd> 點圖片新增錨點，雙擊錨點刪除。</p>
+        <p>拖曳錨點調整形狀。按住 <kbd>Shift</kbd> 點選多個錨點，再一起拖曳。</p>
+        <p><kbd>Option</kbd>／<kbd>Alt</kbd> 點一下新增錨點，雙擊錨點刪除。</p>
         <p id="warpResolution" hidden></p>
         <div id="warpInfo" style="color:var(--mut); line-height:1.6; margin:6px 0 8px;"></div>
         <div class="grid2"><button id="warpReset">重設網格</button><button id="warpCancel">取消</button></div>
@@ -657,6 +698,21 @@ dialog .close{margin-top:14px; float:right;}
 
 <div id="ctxMenu"></div>
 
+<dialog id="languageDlg" aria-labelledby="languageTitle" aria-describedby="languagePrompt" lang="en">
+  <svg class="brand" viewBox="0 0 122 32" aria-hidden="true"><use href="#logo" width="122" height="32"/></svg>
+  <button type="button" id="languageClose" aria-label="Close" hidden>×</button>
+  <h2 id="languageTitle">Choose your language</h2>
+  <p id="languagePrompt">You can change this later in Settings.</p>
+  <button type="button" data-language="en" aria-pressed="false">
+    <span lang="en">English</span>
+    <svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path class="next" d="m9 5 7 7-7 7"/><path class="check" d="m4 12 5 5 11-11"/></svg>
+  </button>
+  <button type="button" data-language="zh-Hant" aria-pressed="false">
+    <span lang="zh-Hant">繁體中文</span><small lang="en">Traditional Chinese</small>
+    <svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path class="next" d="m9 5 7 7-7 7"/><path class="check" d="m4 12 5 5 11-11"/></svg>
+  </button>
+</dialog>
+
 <dialog id="newDlg">
   <h3>新檔案</h3>
   <div id="presetGrid"></div>
@@ -697,6 +753,43 @@ dialog .close{margin-top:14px; float:right;}
   </div>
 </dialog>
 
+<template id="englishHelp">
+  <table><tbody>
+    <tr><td>Language</td><td>Open <b>Settings</b> with the gear at the top right, <kbd>⌘,</kbd> or <kbd>Ctrl+,</kbd>. Choose English or Traditional Chinese. Your work stays open.</td></tr>
+    <tr><td>Tools</td><td><kbd>V</kbd> Select · <kbd>L</kbd> Line · <kbd>A</kbd> Arrow · <kbd>R</kbd> Rectangle · <kbd>O</kbd> Ellipse · <kbd>P</kbd> Curve · <kbd>B</kbd> Pencil · <kbd>T</kbd> Text</td></tr>
+    <tr><td>Import</td><td>Press <kbd>I</kbd> to choose a file, drop it into the window or press <kbd>⌘V</kbd> to paste a screenshot. Formats include PNG, JPEG, TIFF, WebP, <b>PSD/PSB</b> and <b>AI/PDF</b>.</td></tr>
+    <tr><td>PSD layers</td><td>Enable Maximize Compatibility when saving in Photoshop. Choose <b>Split Layers</b> to import visible layers as separate objects. Enable <b>Keep text editable</b> to edit supported type layers.</td></tr>
+    <tr><td>AI/PDF layers</td><td>LazyFig imports page 1. For AI, enable Create PDF Compatible File. If layers are missing, save a PDF in Illustrator with <b>Create Acrobat Layers from Top-Level Layers</b> enabled. Supported text stays editable. Outlined text and complex effects stay in the image.</td></tr>
+    <tr><td>Layers</td><td>The frontmost layer is at the top. Click to select or <kbd>Shift</kbd>-click to select several. Drag to reorder, double-click a name to rename it or click the dot to show or hide a layer.</td></tr>
+    <tr><td>Align</td><td>One object or group aligns to the canvas. Two or more align to the selection. Select at least three to space them evenly. Pink guides show when edges or centers snap together. Hold <kbd>Alt</kbd> to pause snapping.</td></tr>
+    <tr><td>Crop</td><td>Press <kbd>C</kbd> to crop the selected image. Deselect the image and press <kbd>C</kbd> to crop the canvas. Drag the frame, then press <kbd>Enter</kbd> to apply or <kbd>Esc</kbd> to cancel.</td></tr>
+    <tr><td>Mesh Warp</td><td>Choose Mesh Warp on the left or press <kbd>W</kbd>. Click an image or a stroke and drag its pins. Visible strokes in a group warp together and stay editable. Other pins stay fixed. <kbd>Shift</kbd>-click to select several pins. <kbd>Option</kbd>/<kbd>Alt</kbd>-click to add a pin or double-click a pin to remove it. Press <kbd>Enter</kbd> to apply or <kbd>Esc</kbd> to cancel.</td></tr>
+    <tr><td>To Path</td><td>Select a rectangle or ellipse and choose <b>To Path</b>. Click its outline to add a node, then drag to bend the edge. A rectangle’s square <b>corner nodes</b> keep the other corners sharp. Use Corner/Smooth to change the selected node.</td></tr>
+    <tr><td>Round corners</td><td>Drag the round handle at the top left of a rectangle or enter a precise value under Corner Radius.</td></tr>
+    <tr><td>Remove color</td><td>Select an image and choose <b>Remove White</b> or use <b>Pick Color</b> to sample a color. Adjust Tolerance, Feather and Shrink. By default, only areas touching an edge are removed, preserving white areas inside charts. Clear the checkbox to remove the color everywhere.</td></tr>
+    <tr><td>Transparency</td><td>Select Transparent under Canvas. A checkerboard shows transparent areas, and supported export formats keep them transparent.</td></tr>
+    <tr><td>Curves</td><td>Click to place points. Press <kbd>Enter</kbd> or double-click to finish. Press <kbd>Esc</kbd> to cancel.</td></tr>
+    <tr><td>Edit nodes</td><td><b>Double-click a line</b> or select it and press <kbd>N</kbd>. Click the line to add nodes, then drag them to shape the curve. <kbd>Shift</kbd>-drag to align with adjacent nodes. Double-click a node to remove it. Switch between curves and straight segments on the right. Press <kbd>Esc</kbd> to finish.</td></tr>
+    <tr><td>Arrowheads</td><td>For lines and curves, turn Start and End on separately. Adjust Size under Arrowheads from 0.4× to 3.2×.</td></tr>
+    <tr><td>Dashes</td><td>Choose Dashed or Dotted under Style. Adjust Dash and Gap independently.</td></tr>
+    <tr><td>Text</td><td>With <kbd>V</kbd>, click to select a text box or drag to move it. <b>Double-click text</b> or select it and press <kbd>Enter</kbd> to edit. With <kbd>T</kbd>, click text to edit or click empty space to add text. Press <kbd>Enter</kbd> for a new line. Click elsewhere or press <kbd>⌘Enter</kbd>/<kbd>Ctrl+Enter</kbd> to finish. Press <kbd>Esc</kbd> to cancel.</td></tr>
+    <tr><td>Select</td><td>Click an object, <kbd>Shift</kbd>-click to select more or drag from empty space to draw a selection box. Press <kbd>⌘A</kbd> to select all. <b>Right-click</b> for grouping, clipboard and layer order commands.</td></tr>
+    <tr><td>Groups</td><td><kbd>Shift</kbd>-click layers, then choose Group or press <kbd>⌘G</kbd>. Select a folder for the whole group or a child for one layer. Double-click to rename. Click the arrow to expand or collapse a group and the dot to show or hide it. Drag a folder to reorder it. Drop a layer on the folder’s center to add it. Press <kbd>⇧⌘G</kbd> to ungroup. On Windows, use Ctrl in place of ⌘.</td></tr>
+    <tr><td>Edit</td><td><kbd>⌘Z</kbd> Undo · <kbd>⇧⌘Z</kbd> Redo · <kbd>⌘C</kbd> Copy · <kbd>⌘V</kbd> Paste · <kbd>⌘D</kbd> Duplicate · <kbd>Delete</kbd> Delete</td></tr>
+    <tr><td>Nudge</td><td>Arrow keys move the selection by 1 px. Hold <kbd>Shift</kbd> to move it by 10 px.</td></tr>
+    <tr><td>Transform</td><td>Drag a selection handle to resize one or more objects. Lock aspect ratio keeps proportions. Hold <kbd>Shift</kbd> to reverse the setting temporarily or <kbd>⌥ Option</kbd> to keep proportions. Drag the top dot to rotate. Hold <kbd>Shift</kbd> to snap to 15° steps.</td></tr>
+    <tr><td>Zoom</td><td><b>Pinch with two fingers</b> to zoom around the pointer. You can also use <kbd>⌘</kbd> with the mouse wheel, <kbd>⌘+</kbd>/<kbd>⌘-</kbd> or the controls at the bottom right.</td></tr>
+    <tr><td>Pan</td><td>Scroll with two fingers or the mouse wheel, or hold <kbd>Space</kbd> and drag. Press <kbd>⌘0</kbd> to fit the window or <kbd>⌘1</kbd> for actual size.</td></tr>
+    <tr><td>New</td><td>Create a tab with an A4 or A3 canvas in portrait or landscape, a single- or double-column journal figure, or custom dimensions in millimeters. Choose a resolution before creating the tab.</td></tr>
+    <tr><td>Tabs</td><td>Each tab has its own canvas, layers and undo history. Click + to add a tab or double-click a tab name to rename it. <kbd>⌃Tab</kbd> goes forward and <kbd>⌃⇧Tab</kbd> goes back. In the Mac app, <kbd>⌘T</kbd> adds a tab and <kbd>⌘W</kbd> closes it.</td></tr>
+    <tr><td>Save</td><td><kbd>⌘S</kbd> saves all tabs, layers and originals in one <b>.sloth</b> project. Use <kbd>⇧⌘S</kbd> for Save As. On Windows, use Ctrl in place of ⌘. Choose a new location after combining projects, restoring a backup or converting an older file. Some browsers can only download copies. Overwriting the project in an image viewer can erase editable data.</td></tr>
+    <tr><td>Backups</td><td>Each launch starts with a blank canvas. LazyFig backs up edits locally. Click <button id="btnRecover">Restore Last Work</button> to recover your backup alongside open tabs. Save the project before quitting.</td></tr>
+    <tr><td>Export</td><td>Choose an export resolution in ppi. The default is 300 ppi. The Canvas panel shows print size and lets you set document resolution. A warning appears below 300 ppi.</td></tr>
+    <tr><td>Layer order</td><td><kbd>⌘]</kbd> Up one layer · <kbd>⌘[</kbd> Down one layer · <kbd>⇧⌘]</kbd> Bring to front · <kbd>⇧⌘[</kbd> Send to back</td></tr>
+    <tr><td>Align on Mac</td><td>In the Mac app, use <kbd>⌃⌘L</kbd> Left · <kbd>⌃⌘H</kbd> Center · <kbd>⌃⌘R</kbd> Right · <kbd>⌃⌘T</kbd> Top · <kbd>⌃⌘M</kbd> Middle · <kbd>⌃⌘B</kbd> Bottom.</td></tr>
+    <tr><td>Mac app</td><td><kbd>⇧⌘W</kbd> Close window · <kbd>⌘M</kbd> Minimize · <kbd>⌥⌘C</kbd> Crop · <kbd>⇧⌘N</kbd> Edit nodes.<br>Export with <kbd>⌘E</kbd> PNG · <kbd>⌥⌘E</kbd> JPEG · <kbd>⌃⌘E</kbd> TIFF · <kbd>⇧⌘E</kbd> SVG. For PDF, use the menu.</td></tr>
+  </tbody></table>
+</template>
 <dialog id="helpDlg">
   <h3>快速鍵與操作說明</h3>
   <details id="licenseInfo">
@@ -1578,6 +1671,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
     </details>
   </details>
   <table>
+    <tr><td>介面語言</td><td>點右上角齒輪或按 <kbd>⌘,</kbd>／<kbd>Ctrl+,</kbd> 開啟<b>設定</b>，即可切換英文或繁體中文，無需關閉專案。</td></tr>
     <tr><td>工具</td><td><kbd>V</kbd> 選取　<kbd>L</kbd> 直線　<kbd>A</kbd> 箭頭　<kbd>R</kbd> 矩形　<kbd>O</kbd> 橢圓　<kbd>P</kbd> 曲線　<kbd>B</kbd> 手繪　<kbd>T</kbd> 文字</td></tr>
     <tr><td>匯入檔案</td><td><kbd>I</kbd> 開檔、直接拖入視窗、或 <kbd>⌘V</kbd> 貼上截圖。支援 PNG／JPG／TIFF／WebP、<b>PSD／PSB</b>、<b>AI／PDF</b></td></tr>
     <tr><td>PSD 圖層</td><td>含多圖層的 PSD 匯入時可選「拆成圖層」，每層成為獨立物件；PS 存檔請勾「最大相容性」</td></tr>
@@ -1585,7 +1679,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
     <tr><td>圖層面板</td><td>右上列出所有物件（上方為最前）。點擊選取、<kbd>Shift</kbd> 多選、拖曳調整前後順序、雙擊名稱可改名、左側圓點切換顯示／隱藏</td></tr>
     <tr><td>對齊</td><td>選 1 個物件時對齊畫布，選 2 個以上時對齊選取範圍；3 個以上可等距分佈。拖曳時會自動吸附其他物件的邊緣與中心並顯示粉紅輔助線，按住 <kbd>Alt</kbd> 可暫時關閉</td></tr>
     <tr><td>裁切</td><td>選取圖片後按 <kbd>C</kbd> 裁切該圖；未選圖片時按 <kbd>C</kbd> 裁切整個畫布。拖動裁切框，<kbd>Enter</kbd> 套用、<kbd>Esc</kbd> 取消</td></tr>
-    <tr><td>網格變形</td><td>左側「變形」或 <kbd>W</kbd>，點選圖片即可拖動錨點。按住 <kbd>Shift</kbd> 多選錨點，<kbd>Option</kbd>／<kbd>Alt</kbd> 點圖片新增，雙擊錨點刪除。未拖動的錨點會固定原位。<kbd>Enter</kbd> 套用，<kbd>Esc</kbd> 取消。</td></tr>
+    <tr><td>網格變形</td><td>選取圖片或線稿，按左側網格圖示或 <kbd>W</kbd>。群組內的可見線條會一起變形，套用後仍可編輯節點。按住 <kbd>Shift</kbd> 多選錨點，<kbd>Option</kbd>／<kbd>Alt</kbd> 點一下新增，雙擊錨點刪除。未拖動的錨點會固定原位。<kbd>Enter</kbd> 套用，<kbd>Esc</kbd> 取消。</td></tr>
     <tr><td>形狀轉路徑</td><td>矩形或圓形選取後按「轉為路徑」，外框就變成可加節點的輪廓：點外框任一處新增節點、拖動即可把邊拉成弧線。矩形的四個直角預設是<b>尖角節點</b>（方形握把），所以拉某一邊不會讓其他角變圓；用「尖角／平滑」可切換選取節點的型態</td></tr>
     <tr><td>圓角</td><td>選取矩形後，直接拖曳左上角的圓形控制點即可調整圓角；也可在「圓角」欄位輸入精確的半徑數值</td></tr>
     <tr><td>去背</td><td>選取圖片後按「去除白底」一鍵處理，或「選色去背」用吸管指定顏色。可調容差、邊緣柔化與縮邊；預設<b>只去除外圍相連區域</b>，所以圖表內部的白色不會被挖空。取消勾選則移除整張圖中的該顏色</td></tr>
@@ -1664,6 +1758,21 @@ For more information on this, and how to apply and follow the GNU AGPL, see
 
 <script>
 'use strict';
+// A language preference belongs to this installation, never to a project.
+const LANGUAGE_KEY = 'lazyfig.language';
+const validLanguage = value => value === 'en' || value === 'zh-Hant';
+function savedLanguage(){
+  try{
+    const language = localStorage.getItem(LANGUAGE_KEY);
+    if(validLanguage(language)) return language;
+  }catch{} // A browser can disable storage for local documents.
+  return validLanguage(window.lazyFigPreferredLanguage) ? window.lazyFigPreferredLanguage : null;
+}
+let languageChosen = savedLanguage();
+let uiLanguage = languageChosen || 'en';
+function tr(zh, en){ return uiLanguage === 'en' ? en : zh; }
+function untitled(n){ return tr('未命名 ', 'Untitled ') + n; }
+
 /* ================= state ================= */
 const SVGNS = 'http://www.w3.org/2000/svg';
 let doc = { w:1600, h:1000, ppi:300, bg:'#ffffff', shapes:[] };
@@ -1902,7 +2011,8 @@ let boardKey = '';
 const importedTextAnchors = new WeakSet();
 function render(){
   const preview = bgState || warpState;
-  if(preview && !previewTargetCurrent(preview)) clearImagePreview();
+  if(preview && !previewTargetCurrent(preview)) clearPreview();
+  if(warpState?.vectors && !warpState.deformed) warpState.deformed = warpedStrokes(warpState);
   updateViewBox();
   // artboard
   const sq = 12/view.z;
@@ -1927,14 +2037,14 @@ function render(){
   let cursor = shapesLayer.firstElementChild;
   for(const s of doc.shapes){
     if(s.hidden) continue;
-    if(warpState && warpState.id === s.id) continue;   // the overlay shows the preview
+    if(warpState?.id === s.id) continue;   // Raster previews live in the overlay.
     const prev = old[s.id]; delete old[s.id];
     // Reuse unchanged labels when panning or moving a different shape. Queue
     // measurements with the actual node so we never scan the SVG for each label.
     const textKey = s.type === 'text' ? JSON.stringify([s,editingTextId === s.id]) : null;
     let node = prev;
     if(!textKey || prev?._textKey !== textKey){
-      node = patch(prev, specFor(s));
+      node = patch(prev, specFor(warpState?.deformed?.get(s) || s));
       node._textKey = textKey;
       if(textKey && editingTextId !== s.id){
         const metricsKey = JSON.stringify([s.text,s.size,s.family,s.bold,s.italic]);
@@ -1977,7 +2087,7 @@ function render(){
   renderOverlay();
   renderLayers();
   renderTabs();
-  const dimensions = '畫布 '+doc.w+' × '+doc.h;
+  const dimensions = tr('畫布 ', 'Canvas ')+doc.w+' × '+doc.h;
   if($('cvSize').textContent !== dimensions) $('cvSize').textContent = dimensions;
   scheduleAutosave();
 }
@@ -2009,11 +2119,12 @@ function renderOverlay(){
   // mesh warp owns the overlay: deformed preview, lattice, then handles
   if(warpState){
     const ws = warpState;
-    const pinCount = `${ws.pins.length} 個錨點 · 已選取 ${ws.selected.size} 個`;
+    const pinCount = tr(`${ws.pins.length} 個錨點 · 已選取 ${ws.selected.size} 個`,
+      `${ws.pins.length} pins · ${ws.selected.size} selected`);
     if($('warpInfo').textContent !== pinCount) $('warpInfo').textContent = pinCount;
     const cx = ws.box.x + ws.box.w/2, cy = ws.box.y + ws.box.h/2;
-    const tr = ws.rot ? ` transform="rotate(${ws.rot} ${cx} ${cy})"` : '';
-    o += `<g${tr}>`;
+    const rotationAttr = ws.rot ? ` transform="rotate(${ws.rot} ${cx} ${cy})"` : '';
+    o += `<g${rotationAttr}>`;
     if(ws.preview && ws.pbox){
       const p0 = warpSrcToLocal({ x:ws.pbox.x, y:ws.pbox.y });
       const pw = ws.pbox.w/ws.cw*ws.box.w, ph = ws.pbox.h/ws.ch*ws.box.h;
@@ -2073,16 +2184,26 @@ function renderOverlay(){
   // selection outlines (never hit targets — they overlap the shapes they mark)
   if(!cropState && !nodeEdit && !editingTextId && tool !== 'text'){
     o += `<g pointer-events="none">`;
-    for(const id of sel){
-      const s = byId(id); if(!s) continue;
+    // The shared selection box already frames a complete group. Drawing a
+    // rectangle around every stroke can obscure a detailed illustration.
+    const group = sel.length > 1 && byId(sel[0])?.group;
+    const memberIDs = group && new Set(doc.shapes.filter(s => s.group === group).map(s => s.id));
+    const wholeGroup = memberIDs && memberIDs.size === sel.length && sel.every(id => memberIDs.has(id));
+    for(const id of wholeGroup ? [] : sel){
+      const s = byId(id); if(!s || s.hidden) continue;
       if(s.type === 'line'){
         o += `<line x1="${s.x1}" y1="${s.y1}" x2="${s.x2}" y2="${s.y2}" ${accStroke} fill="none" opacity=".55"></line>`;
       } else if(s.type === 'path'){
-        const b = shapeBounds(s);
-        o += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" ${accStroke} stroke-dasharray="${4/z},${3/z}"></rect>`;
+        if(sel.length > 1){
+          const path = specFor(s).children[0];
+          o += `<path d="${path.attrs.d}" ${accStroke} fill="none" opacity=".6"></path>`;
+        }else{
+          const b = shapeBounds(s);
+          o += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" ${accStroke} stroke-dasharray="${4/z},${3/z}"></rect>`;
+        }
       } else {
-        const c = shapeCenter(s), tr = s.rot ? ` transform="rotate(${s.rot} ${c.x} ${c.y})"` : '';
-        o += `<g${tr}><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" ${accStroke}></rect></g>`;
+        const c = shapeCenter(s), rotationAttr = s.rot ? ` transform="rotate(${s.rot} ${c.x} ${c.y})"` : '';
+        o += `<g${rotationAttr}><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="none" ${accStroke}></rect></g>`;
       }
     }
     o += `</g>`;
@@ -2099,7 +2220,7 @@ function renderOverlay(){
           const b = shapeBounds(s);
           o += `<g>${handleRects(b, 0, 0, 0, false)}</g>`;
         } else {
-          const c = shapeCenter(s), tr = s.rot ? ` transform="rotate(${s.rot} ${c.x} ${c.y})"` : '';
+          const c = shapeCenter(s), rotationAttr = s.rot ? ` transform="rotate(${s.rot} ${c.x} ${c.y})"` : '';
           const b = { x:s.x, y:s.y, w:s.w, h:s.h };
           const ry = s.y - 26/z;
           // Illustrator-style corner widget: drag it along the top edge to round off.
@@ -2114,7 +2235,7 @@ function renderOverlay(){
               `<path d="M${s.x} ${hy} A ${cur} ${cur} 0 0 1 ${hx} ${s.y}" fill="none" ` +
               `stroke="#4f8dfd" stroke-width="${1/z}" stroke-dasharray="${3/z},${2/z}" opacity=".8"></path>`;
           }
-          o += `<g${tr}>` + rxHandle +
+          o += `<g${rotationAttr}>` + rxHandle +
             `<line x1="${c.x}" y1="${s.y}" x2="${c.x}" y2="${ry}" ${accStroke}></line>` +
             `<circle data-handle="rot" cx="${c.x}" cy="${ry}" r="${hs*0.6}" fill="#4f8dfd" stroke="#fff" stroke-width="${1.4/z}" style="cursor:grab"></circle>` +
             handleRects(b, 0, 0, 0, s.type === 'text') + `</g>`;
@@ -2151,10 +2272,10 @@ function renderOverlay(){
       const r = cropState.r;
       const bx = s ? s.x : 0, by = s ? s.y : 0;
       const bw = s ? s.w : doc.w, bh = s ? s.h : doc.h;
-      let tr = '';
-      if(s && s.rot){ const c = shapeCenter(s); tr = ` transform="rotate(${s.rot} ${c.x} ${c.y})"`; }
+      let rotationAttr = '';
+      if(s && s.rot){ const c = shapeCenter(s); rotationAttr = ` transform="rotate(${s.rot} ${c.x} ${c.y})"`; }
       const rx = bx + r.x, ryy = by + r.y;
-      o += `<g${tr}>` +
+      o += `<g${rotationAttr}>` +
         `<path fill-rule="evenodd" fill="rgba(0,0,0,.5)" d="M${bx} ${by}h${bw}v${bh}h${-bw}z M${rx} ${ryy}h${r.w}v${r.h}h${-r.w}z"></path>` +
         `<rect data-crophandle="mv" x="${rx}" y="${ryy}" width="${r.w}" height="${r.h}" fill="rgba(0,0,0,0)" stroke="#fff" stroke-width="${1.6/view.z}" style="cursor:move"></rect>` +
         thirdsGrid(rx, ryy, r.w, r.h, z) +
@@ -2275,7 +2396,7 @@ function scheduleAutosave(){
     }catch(e){
       if(!autosaveWarned){
         autosaveWarned = true;
-        $('hint').textContent = '⚠ 自動儲存失敗，請用「儲存專案」備份。';
+        $('hint').textContent = tr('⚠ 自動儲存失敗，請用「儲存專案」備份。','Auto-backup failed. Save your project to keep a copy.');
       }
     }
   }, 900);
@@ -2303,7 +2424,7 @@ async function readAutosave(){
 async function tryRestoreAutosave(){
   const data = await readAutosave();
   if(!data) return false;
-  openProjectData(data, '復原的工作', null, true);
+  openProjectData(data, tr('復原的工作','Recovered Work'), null, true);
   return true;
 }
 function ensureAssetsCached(){
@@ -2387,7 +2508,7 @@ function loadTab(i){
 }
 function newTab(o){
   prepareTabChange();
-  const t = { id:'t' + (tabSeq++), name:(o && o.name) || `未命名 ${tabSeq - 1}`,
+  const t = { id:'t' + (tabSeq++), name:(o && o.name) || untitled(tabSeq - 1),
               autoSize:!o?.w && !o?.h, doc:blankDoc(o), view:{ x:0, y:0, z:1 }, sel:[], undoStack:[], redoStack:[] };
   tabs.push(t);
   loadTab(tabs.length - 1);
@@ -2403,7 +2524,8 @@ function closeTab(i){
   if(!tabs[i]) return;
   const t = tabs[i];
   if(i === activeTab && editingTextId) commitTextEdit();
-  if(t.doc.shapes.length && !confirm('關閉「'+t.name+'」？這會從專案移除此分頁，無法復原。')) return;
+  if(t.doc.shapes.length && !confirm(tr(`關閉「${t.name}」？這會從專案移除此分頁，無法復原。`,
+    `Close “${t.name}”? This removes the tab from the project and cannot be undone.`))) return;
   if(i !== activeTab){
     commitTab();
     tabs.splice(i,1);
@@ -2426,8 +2548,8 @@ function renderTabs(){
   const markup = tabs.map((t, i) =>
     `<div class="tab${i === activeTab ? ' on' : ''}" data-i="${i}" title="${esc(t.name)}">` +
     `<span class="tname">${esc(t.name)}</span>` +
-    `<button class="tclose" data-close="${i}" title="關閉分頁">×</button></div>`).join('') +
-    `<button id="tabAdd" title="新增分頁 (⌘N)">＋</button>`;
+    `<button class="tclose" data-close="${i}" title="${tr('關閉分頁','Close tab')}">×</button></div>`).join('') +
+    `<button id="tabAdd" title="${tr('新增分頁 (⌘N)','New tab (⌘N)')}">＋</button>`;
   if(bar._markup !== markup){ bar.innerHTML = markup; bar._markup = markup; }
   bar.style.display = 'flex';
 }
@@ -2445,7 +2567,7 @@ $('tabbar').addEventListener('dblclick', e => {
   if(!title) return;
   const input = document.createElement('input');
   input.type = 'text'; input.value = t.name; input.style.width = '135px';
-  input.setAttribute('aria-label','分頁名稱');
+  input.setAttribute('aria-label',tr('分頁名稱','Tab name'));
   title.replaceWith(input);
   input.addEventListener('blur', () => {
     if(input.value.trim() && input.value.trim() !== t.name){
@@ -2468,16 +2590,16 @@ function renameActiveTab(name){
 
 /* ================= tools ================= */
 const HINTS = {
-  select:'點擊選取；Shift 多選；拖曳框選；拖曳選取框控制點縮放（右側可鎖定比例）；右鍵開選單。',
-  crop:'點擊一張圖片開始裁切。',
-  warp:'點選畫布或圖層中的一張圖片開始變形，Esc 取消。',
-  line:'拖曳畫直線；Shift 吸附 45°。',
-  arrow:'拖曳畫箭頭；Shift 吸附 45°。可在右側切換起／終點箭頭。',
-  rect:'拖曳畫矩形；Shift 畫正方形。',
-  ellipse:'拖曳畫橢圓；Shift 畫正圓。',
-  curve:'逐點點擊路徑；Enter 或連點兩下完成；Esc 取消。',
-  pencil:'按住拖曳手繪，放開完成。',
-  text:'文字工具　點文字直接編輯，點空白處新增。'
+  get select(){ return tr('點擊選取；Shift 多選；拖曳框選；拖曳選取框控制點縮放（右側可鎖定比例）；右鍵開選單。','Click to select, Shift-click to add, or drag a box to select several. Right-click for actions.'); },
+  get crop(){ return tr('點擊一張圖片開始裁切。','Click an image to start cropping.'); },
+  get warp(){ return tr('點選圖片、線條或線稿群組開始變形，Esc 取消。','Choose an image, stroke or group of strokes. Esc to cancel.'); },
+  get line(){ return tr('拖曳畫直線；Shift 吸附 45°。','Drag to draw a line. Hold Shift for 45° increments.'); },
+  get arrow(){ return tr('拖曳畫箭頭；Shift 吸附 45°。可在右側切換起／終點箭頭。','Drag to draw an arrow. Hold Shift for 45° increments. Set arrowheads in the sidebar.'); },
+  get rect(){ return tr('拖曳畫矩形；Shift 畫正方形。','Drag to draw a rectangle. Hold Shift for a square.'); },
+  get ellipse(){ return tr('拖曳畫橢圓；Shift 畫正圓。','Drag to draw an ellipse. Hold Shift for a circle.'); },
+  get curve(){ return tr('逐點點擊路徑；Enter 或連點兩下完成；Esc 取消。','Click to add points. Press Enter or double-click to finish. Esc to cancel.'); },
+  get pencil(){ return tr('按住拖曳手繪，放開完成。','Drag to draw freehand.'); },
+  get text(){ return tr('文字工具　點文字直接編輯，點空白處新增。','Click a label to edit it or click empty space to add text.'); }
 };
 function setToolButtons(t){
   document.querySelectorAll('.tool[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
@@ -2490,7 +2612,7 @@ function setTool(t){
     if(pendingPreview?.type === 'warp') pendingPreview = null;
     if(drag?.mode === 'warp') drag = null;
     if(warpState?.restoreGroup) sel = groupMembers(warpState.id);
-    if(warpState) clearImagePreview();
+    if(warpState) clearPreview();
   }
   if(t !== 'curve') cancelCurve();
   if(tool !== t) lastClick = null;
@@ -2498,7 +2620,7 @@ function setTool(t){
   setToolButtons(t);
   stage.className = ['line','arrow','rect','ellipse','curve','pencil','crop','warp'].includes(t) ? 'c-cross'
                   : t === 'text' ? 'c-text' : '';
-  $('hint').textContent = warpState ? WARP_HINT : HINTS[t] || '';
+  $('hint').textContent = warpState ? warpHint() : HINTS[t] || '';
   if(leavingWarp){ render(); syncPanel(); }
   else renderOverlay();
 }
@@ -2570,12 +2692,13 @@ function groupSel(){
   pushHistory();
   const names = new Set(doc.shapes.map(s => s.groupName));
   let n = 1;
-  while(names.has('群組 '+n)) n++;
+  const prefix = tr('群組 ','Group ');
+  while(names.has(prefix+n)) n++;
   const group = 'grp'+uid();
   // Keep the original paint order, at the frontmost member's depth.
   const top = doc.shapes.indexOf(members[members.length-1]);
   const rest = doc.shapes.filter(s => !chosen.has(s.id));
-  members.forEach(s => joinGroup(s,group,'群組 '+n));
+  members.forEach(s => joinGroup(s,group,prefix+n));
   rest.splice(top + 1 - members.length,0,...members);
   doc.shapes = rest;
   sel = members.map(s => s.id);
@@ -2747,6 +2870,10 @@ function shapeToPath(s){
   if(i >= 0) doc.shapes[i] = p;
   return p;
 }
+function nodeEditHint(){
+  return tr('節點編輯：拖動節點彎曲線條，點線上新增節點，連點兩下節點可刪除，Esc 結束。',
+    'Drag nodes to bend a path. Click the line to add a node, double-click a node to remove it. Esc to finish.');
+}
 function startNodeEdit(id){
   let s = byId(id);
   if(!s) return;
@@ -2756,7 +2883,7 @@ function startNodeEdit(id){
   nodeEdit = { id:s.id, sel:null };
   sel = [s.id];
   setTool('select');
-  $('hint').textContent = '節點編輯：拖動節點彎曲線條，點線上新增節點，連點兩下節點可刪除，Esc 結束。';
+  $('hint').textContent = nodeEditHint();
   render(); syncPanel();
 }
 function endNodeEdit(){
@@ -2888,7 +3015,7 @@ svg.addEventListener('pointerdown', e => {
   // Pick the actual image under the pointer even if it belongs to a folder.
   if(tool === 'warp' && !warpState){
     pdInfo = null;
-    pickWarpImage(hitId);
+    pickWarpTarget(hitId);
     return;
   }
   if(warpState){
@@ -3377,25 +3504,25 @@ function openCtxMenu(x, y, items){
 function shapeMenuItems(){
   const grouped = sel.some(id => { const s = byId(id); return s && s.group; });
   return [
-    ...(selectedLabel() ? [{ label:'編輯文字', key:'Enter', run:editSelectedLabel }, '-'] : []),
-    { label:'群組', key:'⌘G', disabled: !canGroup(sel.map(byId).filter(Boolean)), run:groupSel },
-    { label:'解除群組', key:'⇧⌘G', disabled: !grouped, run:ungroupSel },
+    ...(selectedLabel() ? [{ label:tr('編輯文字','Edit Text'), key:'Enter', run:editSelectedLabel }, '-'] : []),
+    { label:tr('群組','Group'), key:'⌘G', disabled: !canGroup(sel.map(byId).filter(Boolean)), run:groupSel },
+    { label:tr('解除群組','Ungroup'), key:'⇧⌘G', disabled: !grouped, run:ungroupSel },
     '-',
-    { label:'剪下', key:'⌘X', run:() => { internalClip = sel.map(id => clone(byId(id))).filter(Boolean); deleteSel(); } },
-    { label:'複製', key:'⌘C', run:() => { internalClip = sel.map(id => clone(byId(id))).filter(Boolean); } },
-    { label:'再製', key:'⌘D', run:() => duplicateSel() },
-    { label:'刪除', key:'⌫', run:deleteSel },
+    { label:tr('剪下','Cut'), key:'⌘X', run:() => { internalClip = sel.map(id => clone(byId(id))).filter(Boolean); deleteSel(); } },
+    { label:tr('複製','Copy'), key:'⌘C', run:() => { internalClip = sel.map(id => clone(byId(id))).filter(Boolean); } },
+    { label:tr('再製','Duplicate'), key:'⌘D', run:() => duplicateSel() },
+    { label:tr('刪除','Delete'), key:'⌫', run:deleteSel },
     '-',
-    { label:'移至最前', key:'⇧⌘]', run:() => zorder('front') },
-    { label:'上移一層', key:'⌘]', run:() => zorder('up') },
-    { label:'下移一層', key:'⌘[', run:() => zorder('down') },
-    { label:'移至最後', key:'⇧⌘[', run:() => zorder('back') }
+    { label:tr('移至最前','Bring to Front'), key:'⇧⌘]', run:() => zorder('front') },
+    { label:tr('上移一層','Bring Forward'), key:'⌘]', run:() => zorder('up') },
+    { label:tr('下移一層','Send Backward'), key:'⌘[', run:() => zorder('down') },
+    { label:tr('移至最後','Send to Back'), key:'⇧⌘[', run:() => zorder('back') }
   ];
 }
 function canvasMenuItems(){
   return [
-    { label:'貼上', key:'⌘V', disabled: !internalClip || !internalClip.length, run:pasteInternal },
-    { label:'全選', key:'⌘A', disabled: !doc.shapes.some(s => !s.hidden), run:selectAll }
+    { label:tr('貼上','Paste'), key:'⌘V', disabled: !internalClip || !internalClip.length, run:pasteInternal },
+    { label:tr('全選','Select All'), key:'⌘A', disabled: !doc.shapes.some(s => !s.hidden), run:selectAll }
   ];
 }
 svg.addEventListener('contextmenu', e => {
@@ -3443,6 +3570,7 @@ if(!nativeBridge){
   stage.addEventListener('gestureend', e => { e.preventDefault(); pinchStart = null; });
 }
 window.flZoom = function(factor, cx, cy){
+  if($('languageDlg').open) return;
   const r = stage.getBoundingClientRect();
   // Ignore pinches that land on the panels rather than the canvas.
   if(cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return;
@@ -3469,6 +3597,12 @@ function finishCurve(){
 function cancelCurve(){ if(curveDraft){ curveDraft = null; renderOverlay(); } }
 
 /* ================= crop ================= */
+function showCropHint(){
+  const canvas = cropState.artboard;
+  $('cropLabel').textContent = canvas ? tr('裁切畫布','Crop Canvas') : tr('裁切圖片','Crop Image');
+  $('hint').textContent = tr(canvas ? '拖曳白框決定新的畫布範圍，Enter 套用、Esc 取消。' : '拖曳白框調整裁切範圍，Enter 套用、Esc 取消。',
+    'Drag the white frame to crop. Press Enter to apply or Esc to cancel.');
+}
 function startCrop(id){
   const s = byId(id);
   if(!s || s.type !== 'image') return;
@@ -3476,8 +3610,7 @@ function startCrop(id){
   if(editingTextId) commitTextEdit();
   cropState = { id, r:{ x:s.w*0.06, y:s.h*0.06, w:s.w*0.88, h:s.h*0.88 } };
   $('cropBar').classList.add('on');
-  $('cropLabel').textContent = '裁切圖片';
-  $('hint').textContent = '拖曳白框調整裁切範圍，Enter 套用、Esc 取消。';
+  showCropHint();
   render();
 }
 // Cropping the artboard reframes the whole figure rather than one image.
@@ -3488,8 +3621,7 @@ function startCropCanvas(box){
   cropState = { id:null, artboard:true, r };
   sel = [];
   $('cropBar').classList.add('on');
-  $('cropLabel').textContent = '裁切畫布';
-  $('hint').textContent = '拖曳白框決定新的畫布範圍，Enter 套用、Esc 取消。';
+  showCropHint();
   setToolButtons('crop');
   render();
 }
@@ -3575,12 +3707,19 @@ async function applyCrop(){
 $('btnCropOk').addEventListener('click', applyCrop);
 $('btnCropNo').addEventListener('click', cancelCrop);
 
-/* Image previews are transient. Neither history, autosave nor export should
+/* Warp and background previews are transient. Neither history, autosave nor export should
    see them before Apply. The request identity also guards a slow image decode
    finishing after the user has switched tabs, edited the image or cancelled. */
 let pendingPreview = null, bgState = null, warpState = null;
 let bgTimer = null, warpTimer = null;
 function previewTargetCurrent(state){
+  if(state.vectors){
+    const current = new Set(doc.shapes);
+    for(const [s,rest] of state.vectors){
+      if(!current.has(s) || s.hidden || s.group !== rest.group) return false;
+    }
+    return true;
+  }
   const s = byId(state.id);
   return s === state.shape && !s.hidden && s.asset === state.origAsset;
 }
@@ -3596,7 +3735,7 @@ function acceptImagePreview(request){
   pendingPreview = null;
   return previewTargetCurrent(request);
 }
-function clearImagePreview(){
+function clearPreview(){
   clearTimeout(bgTimer); clearTimeout(warpTimer);
   if(bgState?.picking) stage.className = '';
   $('bgEyedrop').classList.remove('on');
@@ -3608,6 +3747,18 @@ function clearImagePreview(){
 /* ================= background removal =================
    Knocks a chosen colour out of an image. Contiguous mode floods in from the
    border only, so white *inside* a chart is never punched through. */
+// Remember the two short strings, not the pixel buffers that produced them.
+const previewMessages = new Map();
+function previewMessage(id,zh,en){
+  previewMessages.set(id,[zh,en]);
+  $(id).textContent = tr(zh,en);
+}
+function retranslatePreview(){
+  for(const [id,labels] of previewMessages) $(id).textContent = tr(...labels);
+}
+function backgroundHint(){
+  return bgState?.picking ? tr('請在圖片上點選要去除的顏色。', 'Click the color you want to remove from the image.') : tr('調整容差與柔化，滿意後按「套用」。', 'Adjust tolerance and feathering, then click Apply.');
+}
 function imageSourcePixels(s){
   const c = imgCache[s.asset];
   if(!c || !c.el) return null;
@@ -3628,7 +3779,7 @@ async function startBgRemove(id, autoWhite){
   await loadAsset(s.asset);
   if(!acceptImagePreview(request)) return;
   const src = imageSourcePixels(s);
-  if(!src){ $('hint').textContent = '無法讀取這張圖片的像素。'; return; }
+  if(!src){ $('hint').textContent = tr('無法讀取這張圖片的像素。', 'Could not read the pixels in this image.'); return; }
   let col = '#ffffff';
   if(!autoWhite){
     // Sample the corners: the most common one is almost always the background.
@@ -3643,7 +3794,7 @@ async function startBgRemove(id, autoWhite){
   $('bgColor').value = col;
   $('bgEyedrop').classList.toggle('on', bgState.picking);
   if(bgState.picking) stage.className = 'c-cross';
-  $('hint').textContent = bgState.picking ? '請在圖片上點選要去除的顏色。' : '調整容差與柔化，滿意後按「套用」。';
+  $('hint').textContent = backgroundHint();
   syncPanel();
   updateBgPreview();
 }
@@ -3711,14 +3862,14 @@ function computeBgPreview(state){
       if(alpha[i] < 128) cleared++;
     }
     const url = rgbaToDataURL(out, src.w, src.h);
-    if(!url.startsWith('data:image/png')) throw new Error('無法產生圖片。');
+    if(!url.startsWith('data:image/png')) throw new Error(tr('無法產生圖片。', 'Could not create the image.'));
     state.preview = url;
     state.dirty = false;
-    $('bgInfo').textContent =
-      `已去除 ${(cleared/alpha.length*100).toFixed(1)}% 的像素（${Math.round(performance.now()-t0)} ms）`;
+    const percentage = (cleared/alpha.length*100).toFixed(1), elapsed = Math.round(performance.now()-t0);
+    previewMessage('bgInfo', `已去除 ${percentage}% 的像素（${elapsed} ms）`, `Removed ${percentage}% of pixels (${elapsed} ms)`);
     return true;
   }catch(e){
-    $('bgInfo').textContent = '無法產生去背預覽，請縮小圖片後重試。';
+    previewMessage('bgInfo', '無法產生去背預覽，請縮小圖片後重試。', 'Could not preview background removal. Try a smaller image.');
     return false;
   }
 }
@@ -3727,7 +3878,7 @@ function updateBgPreview(){
   if(!state) return;
   clearTimeout(bgTimer);
   state.dirty = true;
-  $('bgInfo').textContent = '計算中…';
+  previewMessage('bgInfo', '計算中…', 'Processing…');
   bgTimer = setTimeout(() => {
     if(bgState === state && computeBgPreview(state)) render();
   }, 140);
@@ -3744,31 +3895,28 @@ function applyBgRemove(){
   assets[id] = state.preview;
   imgCache[id] = { el:null, w:state.src.w, h:state.src.h };
   state.shape.asset = id;
-  clearImagePreview();
+  clearPreview();
   loadAsset(id);
-  $('hint').textContent = '已套用去背。';
+  $('hint').textContent = tr('已套用去背。', 'Background removed.');
   render(); syncPanel();
 }
 function cancelBgRemove(){
   if(pendingPreview?.type === 'bg') pendingPreview = null;
   if(!bgState) return;
-  clearImagePreview();
+  clearPreview();
   render(); syncPanel();
 }
 
 /* ================= mesh warp =================
-   A lattice of draggable nodes over the image. Node positions are interpolated
-   with Catmull-Rom bicubic, then the picture is redrawn as textured triangles,
-   so pulling one node bends the whole neighbourhood smoothly. */
+   The same deformation field drives raster triangles and vector paths. */
 const WARP_SRC_MAX = 1800;          // working copy size; keeps dragging fluid
 // Moving Least Squares, rigid variant (Schaefer et al.). Control points can sit
 // anywhere — that is what allows pins to be added exactly where they are needed,
 // which a fixed lattice cannot do. With no pin moved it reduces to the identity.
-function mlsWarp(pins, vx, vy){
+function mlsWarp(pins, vx, vy, w = new Float64Array(pins.length)){
   let sw = 0, psx = 0, psy = 0, qsx = 0, qsy = 0;
   const n = pins.length;
   if(!n) return { x:vx, y:vy };
-  const w = new Float64Array(n);
   for(let i = 0; i < n; i++){
     const p = pins[i];
     const dx = p.px - vx, dy = p.py - vy;
@@ -3870,32 +4018,117 @@ function renderWarp(ws, steps, maxDim){
   }
   return { canvas:cnv, box:{ x:x1, y:y1, w:bw, h:bh } };
 }
-const WARP_HINT = '拖曳錨點變形，Shift 多選，Option／Alt 點選新增，Enter 套用，Esc 取消。';
+const warpHint = () => tr('拖曳錨點變形，Shift 多選，Option／Alt 點選新增，Enter 套用，Esc 取消。', 'Drag pins to warp. Shift-click to select multiple pins or Option/Alt-click to add one. Enter applies, Esc cancels.');
+const warpStroke = s => s?.type === 'line' || (s?.type === 'path' && s.pts.length >= 2);
+function warpStrokes(ids){
+  const selected = new Set(expandIds(ids));
+  return doc.shapes.filter(s => selected.has(s.id) && !s.hidden && warpStroke(s));
+}
+
+// A straight segment needs interior samples to bend even if its ends stay
+// pinned. Interpolate sparse curves with the same tangents as smoothD. Keep
+// every original node, including corner flags and the closing segment.
+function sampleStroke(s, spacing){
+  const points = s.type === 'line' ? [{x:s.x1,y:s.y1},{x:s.x2,y:s.y2}] : s.pts;
+  const n = points.length, sampled = [];
+  const at = i => points[s.closed ? (i+n)%n : clamp(i,0,n-1)];
+  const curved = s.smooth !== false && (n > 2 || s.closed);
+  for(let i=0; i<n; i++){
+    const a = points[i];
+    sampled.push(a);
+    if(!s.closed && i === n-1) break;
+    const b = at(i+1);
+    const steps = Math.min(64, Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/spacing));
+    const prev = a.k ? a : at(i-1), next = b.k ? b : at(i+2);
+    for(let j=1; j<steps; j++){
+      const t = j/steps, u = 1-t;
+      const value = k => curved
+        ? u*u*(1+2*t)*a[k] + t*t*(1+2*u)*b[k] +
+          .5*t*u*(u*(b[k]-prev[k])-t*(next[k]-a[k]))
+        : u*a[k]+t*b[k];
+      sampled.push({x:value('x'),y:value('y')});
+    }
+  }
+  return sampled;
+}
+function startStrokeWarp(strokes){
+  if(editingTextId) commitTextEdit();
+  cancelCrop(); cancelBgRemove(); cancelWarp();
+  nodeEdit = null;
+  const ids = strokes.map(s => s.id);
+  const box = boundsOf(ids);
+  // A single horizontal or vertical stroke must still have distinct handles.
+  const minimum = Math.max(44/view.z, .15*Math.max(box.w,box.h));
+  if(box.w < minimum){ box.x -= (minimum-box.w)/2; box.w = minimum; }
+  if(box.h < minimum){ box.y -= (minimum-box.h)/2; box.h = minimum; }
+  const spacing = Math.max(box.w,box.h)/48;
+  const vectors = new Map(strokes.map(s => [s, {
+    group:s.group, source:JSON.stringify(s), samples:sampleStroke(s,spacing)
+  }]));
+  setTool('warp');
+  sel = expandIds(ids);
+  warpState = {
+    vectors, box, cw:box.w, ch:box.h, pins:seedPins(+$('warpGrid').value,box.w,box.h),
+    selected:new Set(), deformed:new Map()
+  };
+  $('warpResolution').hidden = false;
+  previewMessage('warpResolution','變形 ' + strokes.length + ' 條可見線條，套用後仍可編輯節點。',
+    'Warping ' + strokes.length + (strokes.length === 1 ? ' visible stroke.' : ' visible strokes.') + ' Nodes stay editable.');
+  $('hint').textContent = warpHint();
+  render(); syncPanel();
+  $('props').scrollTop = 0;
+}
+function movedPins(ws){
+  return ws.pins.some(pin => pin.qx !== pin.px || pin.qy !== pin.py);
+}
+// Always map from rest coordinates. Preview paths stay outside the document
+// and are painted at the originals' z positions, even in noncontiguous groups.
+function warpedStrokes(ws){
+  const result = new Map();
+  if(!movedPins(ws)) return result;
+  const {x,y} = ws.box, weights = new Float64Array(ws.pins.length);
+  for(const [s,rest] of ws.vectors){
+    const pts = rest.samples.map(p => {
+      const q = mlsWarp(ws.pins,p.x-x,p.y-y,weights);
+      return {...p,x:q.x+x,y:q.y+y};
+    });
+    const path = {...s,type:'path',pts};
+    if(s.type === 'line'){
+      delete path.x1; delete path.x2; delete path.y1; delete path.y2;
+      path.noFill = true; path.smooth = true;
+    }
+    result.set(s,path);
+  }
+  return result;
+}
 function activateWarp(){
   if(tool === 'warp'){ cancelWarp(); return; }
   const current = sel.length === 1 && byId(sel[0]);
   if(current && current.type === 'image' && !current.hidden) return startWarp(current.id);
+  const strokes = warpStrokes(sel);
+  if(strokes.length) return startStrokeWarp(strokes);
   cancelCrop(); cancelBgRemove(); nodeEdit = null;
   setTool('warp');
-  $('warpPickHint').textContent = doc.shapes.some(s => s.type === 'image' && !s.hidden)
-    ? '點選畫布上的圖片，或從下方圖層選一張圖片。群組裡的圖片也可以直接點選。'
-    : '請先匯入或顯示圖片。要調整手繪線條，請用選取工具雙擊線條編輯節點。';
+  previewMessage('warpPickHint', '點選圖片或線條，或在圖層面板選取線稿群組。群組中所有可見線條會一起變形。',
+    'Pick an image or stroke, or choose a group in Layers. Visible strokes in a group warp together.');
   syncPanel();
   $('props').scrollTop = 0;
 }
-function pickWarpImage(id){
+function pickWarpTarget(id){
   const s = byId(id);
-  if(s && s.type === 'image' && !s.hidden) return startWarp(id);
-  $('warpPickHint').textContent = s?.hidden ? '請先顯示這張圖片，再點選它。'
-    : '網格變形一次處理一張圖片。請點選圖片圖層，或展開群組後選取其中一張圖片。';
+  if(s && !s.hidden && (s.type === 'image' || warpStroke(s))) return startWarp(id);
+  previewMessage('warpPickHint','請選取可見的圖片、直線、曲線或手繪線稿。其他形狀可先轉為路徑。',
+    'Choose a visible image, line, curve or freehand stroke. Convert other shapes to paths first.');
 }
 async function startWarp(id){
   const s = byId(id);
-  if(!s || s.hidden || s.type !== 'image') return;
+  if(!s || s.hidden) return;
+  if(warpStroke(s)) return startStrokeWarp(warpStrokes([id]));
+  if(s.type !== 'image') return;
   const request = beginImagePreview(s, 'warp');
   nodeEdit = null;
   setTool('warp');
-  $('warpPickHint').textContent = '正在載入圖片…';
+  previewMessage('warpPickHint', '正在載入圖片…', 'Loading image…');
   syncPanel();
   $('props').scrollTop = 0;
   await loadAsset(s.asset);
@@ -3904,7 +4137,7 @@ async function startWarp(id){
     return;
   }
   const cache = imgCache[s.asset];
-  if(!cache || !cache.el){ cancelWarp(); $('hint').textContent = '無法讀取這張圖片。'; return; }
+  if(!cache || !cache.el){ cancelWarp(); $('hint').textContent = tr('無法讀取這張圖片。', 'Could not read this image.'); return; }
   const f = Math.min(1, WARP_SRC_MAX/Math.max(cache.w, cache.h));
   const cw = Math.max(1, Math.round(cache.w*f)), ch = Math.max(1, Math.round(cache.h*f));
   const src = document.createElement('canvas');
@@ -3919,14 +4152,20 @@ async function startWarp(id){
   };
   sel = [id];
   $('warpResolution').hidden = f === 1;
-  $('warpResolution').textContent = f < 1 ? `套用時會以 ${cw} × ${ch} px 的工作圖取代原圖。` : '';
-  $('hint').textContent = WARP_HINT;
+  previewMessage('warpResolution', f < 1 ? `套用時會以 ${cw} × ${ch} px 的工作圖取代原圖。` : '',
+    f < 1 ? `Applying replaces the original with a ${cw} × ${ch} px image.` : '');
+  $('hint').textContent = warpHint();
   updateWarpPreview(20, 1300);
   render(); syncPanel();
 }
 function updateWarpPreview(sub, maxDim){
   const state = warpState;
   if(!state) return;
+  if(state.vectors){
+    state.deformed = null;
+    scheduleRender();
+    return;
+  }
   clearTimeout(warpTimer);
   warpTimer = setTimeout(() => {
     if(warpState !== state) return;
@@ -3950,11 +4189,23 @@ function warpPointToSrc(pt){
 }
 function applyWarp(){
   if(!warpState) return;
-  const ws = warpState, s = byId(ws.id);
+  const ws = warpState;
   // An untouched or reset mesh must never replace the full original with
   // the smaller working copy or consume an undo step.
-  if(!previewTargetCurrent(ws) || ws.pins.every(p => p.qx === p.px && p.qy === p.py)) return cancelWarp();
-  $('hint').textContent = '正在產生變形結果…';
+  if(!previewTargetCurrent(ws) || !movedPins(ws)) return cancelWarp();
+  if(ws.vectors){
+    for(const [shape,rest] of ws.vectors){
+      if(JSON.stringify(shape) !== rest.source) return cancelWarp();
+    }
+    const changes = warpedStrokes(ws);
+    pushHistory();
+    doc.shapes = doc.shapes.map(shape => changes.get(shape) || shape);
+    setTool('select');
+    $('hint').textContent = tr('已套用網格變形，線條仍可編輯。', 'Mesh Warp applied. Your strokes are still editable.');
+    return;
+  }
+  const s = ws.shape;
+  $('hint').textContent = tr('正在產生變形結果…', 'Applying Mesh Warp…');
   const out = renderWarp(ws, 46, 0);             // full working resolution
   const url = out.canvas.toDataURL('image/png');
   pushHistory();
@@ -3972,7 +4223,7 @@ function applyWarp(){
   s.x = ws.box.x + (ws.box.w-s.w)/2 + offset.x;
   s.y = ws.box.y + (ws.box.h-s.h)/2 + offset.y;
   setTool('select');
-  $('hint').textContent = '已套用網格變形。';
+  $('hint').textContent = tr('已套用網格變形。', 'Mesh Warp applied.');
 }
 function cancelWarp(){
   if(tool === 'warp') setTool('select');
@@ -3993,7 +4244,7 @@ function addWarpPin(pt){
   // On an untouched image a pin belongs at the exact click position. Rounding
   // to a search sample here would deform it before the first drag.
   let best = p;
-  if(ws.pins.some(pin => pin.px !== pin.qx || pin.py !== pin.qy)){
+  if(movedPins(ws)){
     let nearest = Infinity;
     const steps = 40;
     for(let iv = 0; iv <= steps; iv++){
@@ -4014,7 +4265,7 @@ function addWarpPin(pt){
 function removeWarpPins(pins){
   if(!warpState || !pins.size) return;
   if(warpState.pins.length - pins.size < 3){
-    $('hint').textContent = '請至少保留 3 個錨點。';
+    $('hint').textContent = tr('請至少保留 3 個錨點。', 'Keep at least 3 pins.');
     return;
   }
   warpState.pins = warpState.pins.filter(pin => !pins.has(pin));
@@ -4034,6 +4285,7 @@ function editSelectedLabel(){
 }
 $('btnEditText').addEventListener('click', editSelectedLabel);
 const measureCtx = document.createElement('canvas').getContext('2d');
+const textEditHint = () => tr('編輯文字　Enter 換行，⌘Enter／Ctrl+Enter 完成，Esc 取消。', 'Press Enter for a new line, ⌘Enter or Ctrl+Enter to finish, or Esc to cancel.');
 function startTextEdit(id, isNew = false){
   const s = byId(id);
   if(!s || s.type !== 'text' || s.hidden || editingTextId) return;
@@ -4053,7 +4305,7 @@ function startTextEdit(id, isNew = false){
   const light = .299*(rgb >> 16) + .587*((rgb >> 8)&255) + .114*(rgb&255);
   txtEdit.style.backgroundColor = light > 145 ? '#20232a' : '#fff';
   setToolButtons('text');
-  $('hint').textContent = '編輯文字　Enter 換行，⌘Enter／Ctrl+Enter 完成，Esc 取消。';
+  $('hint').textContent = textEditHint();
   render(); syncPanel();
   setTimeout(() => {
     if(editingTextId !== id) return;
@@ -4140,7 +4392,7 @@ function psdChannelsToRGBA(chans, npx, mode, channels){
     for(let i = 0; i < npx; i++){
       out[i*4] = c[i]*k[i]/255; out[i*4+1] = m[i]*k[i]/255; out[i*4+2] = ye[i]*k[i]/255; out[i*4+3] = 255;
     }
-  } else throw new Error('不支援的色彩模式 (' + mode + ')');
+  } else throw new Error(tr(`不支援的色彩模式 (${mode})`, `Unsupported color mode (${mode}).`));
   return out;
 }
 function psdReadPlane(dv, u8, off, w, h, depth, comp, version, counts, countBase){
@@ -4169,7 +4421,7 @@ function psdReadPlane(dv, u8, off, w, h, depth, comp, version, counts, countBase
 }
 function psdReadImage(dv, u8, off, w, h, channels, depth, mode, version){
   const comp = dv.getUint16(off); off += 2;
-  if(comp > 1) throw new Error('不支援的壓縮方式 (' + comp + ')');
+  if(comp > 1) throw new Error(tr(`不支援的壓縮方式 (${comp})`, `Unsupported compression method (${comp}).`));
   let counts = null;
   if(comp === 1){
     const cs = version === 2 ? 4 : 2;
@@ -4428,7 +4680,7 @@ function psdParseLayers(dv, u8, secStart, secLen, depth, mode, version){
         for(let i = 0; i < w*h; i++) rgba[i*4+3] = 255;
       }
     }catch(e){ continue; }
-    const layer = { name:r.name || '圖層', left:r.left, top:r.top, w, h,
+    const layer = { name:r.name || tr('圖層', 'Layer'), left:r.left, top:r.top, w, h,
                     opacity:r.opacity/255, hidden:r.hidden, rgba };
     if(r.typeData && !r.keepRaster){
       try{ layer.editable = psdTypeLayer(r.typeData); }
@@ -4440,11 +4692,11 @@ function psdParseLayers(dv, u8, secStart, secLen, depth, mode, version){
 }
 function parsePSD(buf, wantLayers){
   const dv = new DataView(buf), u8 = new Uint8Array(buf);
-  if(dv.getUint32(0) !== 0x38425053) throw new Error('不是 PSD/PSB 檔');
+  if(dv.getUint32(0) !== 0x38425053) throw new Error(tr('不是 PSD/PSB 檔', 'This is not a PSD or PSB file.'));
   const version = dv.getUint16(4), channels = dv.getUint16(12);
   const h = dv.getUint32(14), w = dv.getUint32(18);
   const depth = dv.getUint16(22), mode = dv.getUint16(24);
-  if(w < 1 || h < 1 || w > 30000 || h > 30000) throw new Error('影像尺寸異常');
+  if(w < 1 || h < 1 || w > 30000 || h > 30000) throw new Error(tr('影像尺寸異常', 'Invalid image dimensions.'));
   let off = 26;
   off += 4 + dv.getUint32(off);                            // color mode data
   const resLen = dv.getUint32(off);
@@ -4502,7 +4754,7 @@ async function pdfLayerPlan(page, config, isAI){
       if(fnArray[i] === op.showText) preview += argsArray[i][0].map(g => g.unicode || '').join('');
     }
     if(/illustrator.{0,40}savedwithoutpdfcontent.*createpdfcompatible/i.test(preview.replace(/\s/g,'')))
-      throw new Error('檔案只有 Illustrator 的相容性提示，未內嵌 PDF 圖稿。');
+      throw new Error(tr('檔案只有 Illustrator 的相容性提示，未內嵌 PDF 圖稿。', 'This Illustrator file contains only a compatibility notice. The PDF artwork is missing.'));
   }
   const stack = [], states = [], layers = new Map();
   let current = null, last, state = { font:null, mode:0, clipped:false };
@@ -4521,7 +4773,7 @@ async function pdfLayerPlan(page, config, isAI){
       if(fn === op.beginMarkedContentProps && args[0] === 'OC'){
         const group = args[1];
         if(current || group?.type !== 'OCG' || !groups?.[group.id])
-          return { reason:'第 1 頁含有巢狀或相依的 PDF 圖層' };
+          return { reason:tr('第 1 頁含有巢狀或相依的 PDF 圖層', 'Page 1 contains nested or interdependent PDF layers') };
         current = group.id;
       }
     } else if(fn === op.endMarkedContent){
@@ -4531,9 +4783,9 @@ async function pdfLayerPlan(page, config, isAI){
               (fn >= op.shadingFill && fn <= op.paintXObject) ||
               (fn >= op.paintJpegXObject && fn <= op.paintSolidColorImageMask)){
       if(current !== last){
-        if(layers.has(current)) return { reason:'第 1 頁的圖層交錯繪製' };
+        if(layers.has(current)) return { reason:tr('第 1 頁的圖層交錯繪製', 'Layers on page 1 have interleaved artwork') };
         const group = groups?.[current];
-        layers.set(current, { id:current, name:group?.name || '圖層 ' + (layers.size+1),
+        layers.set(current, { id:current, name:group?.name || tr('圖層 ', 'Layer ') + (layers.size+1),
                               hidden:group?.visible === false, runs:[] });
         last = current;
       }
@@ -4551,10 +4803,10 @@ async function pdfLayerPlan(page, config, isAI){
     }
   }
   // Ungrouped marks would otherwise be baked into every single layer.
-  if(layers.size > 1 && layers.has(null)) return { reason:'第 1 頁有不屬於任何圖層的內容' };
+  if(layers.size > 1 && layers.has(null)) return { reason:tr('第 1 頁有不屬於任何圖層的內容', 'Page 1 contains artwork outside the PDF layers') };
   const ordered = [...layers.values()];
   const hasText = ordered.some(l => l.runs?.length);
-  if(ordered.length < 2 && !hasText) return { reason:'第 1 頁沒有可拆分的 PDF 圖層' };
+  if(ordered.length < 2 && !hasText) return { reason:tr('第 1 頁沒有可拆分的 PDF 圖層', 'Page 1 has no separable PDF layers') };
   return { layers:ordered, hasText };
 }
 
@@ -4630,14 +4882,14 @@ async function renderPdfLayer(page, ctx, viewport, config, runs){
   crop.getContext('2d').drawImage(canvas, -box.x, -box.y);
   const url = crop.toDataURL('image/png');
   crop.width = crop.height = 1;
-  if(url === 'data:,') throw new Error('無法產生 PDF 圖片');
+  if(url === 'data:,') throw new Error(tr('無法產生 PDF 圖片', 'Could not render the PDF.'));
   const image = { left:box.x, top:box.y, w:box.w, h:box.h, url, opacity:1 };
   return [image, ...(texts || [])];
 }
 
 async function readVectorArtwork(f){
   const lib = window.pdfjsLib;
-  if(!lib) throw new Error('PDF 引擎未載入');
+  if(!lib) throw new Error(tr('PDF 引擎未載入', 'The PDF engine did not load.'));
   const data = new Uint8Array(await f.arrayBuffer());
   const task = lib.getDocument({ data, isEvalSupported:false });
   const canvas = document.createElement('canvas');
@@ -4658,7 +4910,7 @@ async function readVectorArtwork(f){
         const layers = [];
         for(const id of Object.keys(config.getGroups() || {})) config.setVisibility(id, false);
         for(const [index, layer] of plan.layers.entries()){
-          $('hint').textContent = `正在匯入 ${f.name} 的圖層 ${index+1} / ${plan.layers.length}…`;
+          $('hint').textContent = tr(`正在匯入 ${f.name} 的圖層 ${index+1} / ${plan.layers.length}…`, `Importing layer ${index+1} of ${plan.layers.length} from ${f.name}…`);
           if(layer.id) config.setVisibility(layer.id, true);
           const objects = await renderPdfLayer(page, ctx, viewport, config, choice === 'splitText' && layer.runs);
           if(layer.id) config.setVisibility(layer.id, false);
@@ -4668,7 +4920,7 @@ async function readVectorArtwork(f){
               sourceGroup:layer.id && objects.length > 1 ? layer : null });
           }
         }
-        if(!layers.length) throw new Error('第 1 頁沒有可繪製的圖層');
+        if(!layers.length) throw new Error(tr('第 1 頁沒有可繪製的圖層', 'Page 1 has no layers that can be rendered.'));
         // Crop once around the union, then keep all origins in that frame.
         let x=Infinity, y=Infinity, right=-Infinity, bottom=-Infinity, textCount=0;
         for(const l of layers){
@@ -4678,14 +4930,14 @@ async function readVectorArtwork(f){
           if(l.text) textCount++;
         }
         for(const l of layers){ l.left -= x; l.top -= y; }
-        const hint = textCount ? `已匯入 ${layers.length} 個物件，含 ${textCount} 個可編輯文字。請確認字型與排版。`
-                   : choice === 'splitText' ? '文字無法安全分離，已保留原圖。' : `已拆成 ${layers.length} 個點陣圖層。`;
+        const hint = textCount ? tr(`已匯入 ${layers.length} 個物件，含 ${textCount} 個可編輯文字。請確認字型與排版。`, `Imported ${layers.length} ${layers.length === 1 ? "object" : "objects"}, including ${textCount} editable text ${textCount === 1 ? "layer" : "layers"}. Check fonts and layout.`)
+                   : choice === 'splitText' ? tr('文字無法安全分離，已保留原圖。', 'Could not separate the text reliably. The original artwork was preserved.') : tr(`已拆成 ${layers.length} 個點陣圖層。`, `Imported ${layers.length} raster ${layers.length === 1 ? "layer" : "layers"}.`);
         return { width:Math.ceil(right-x), height:Math.ceil(bottom-y), layers, fitToPage:true, hint };
       }
     }
     const [image] = await renderPdfLayer(page, ctx, viewport, config);
-    if(!image) throw new Error('第 1 頁沒有可見的內容');
-    const hint = plan.reason ? `${plan.reason}，已匯入單張圖。分層匯出方式請見「說明」。` : '';
+    if(!image) throw new Error(tr('第 1 頁沒有可見的內容', 'Page 1 has no visible content.'));
+    const hint = plan.reason ? tr(`${plan.reason}，已匯入單張圖。分層匯出方式請見「說明」。`, `${plan.reason}. Imported as one image. See Help for layered export settings.`) : '';
     return { url:image.url, hint };
   }finally{
     canvas.width = canvas.height = 1;
@@ -4721,17 +4973,18 @@ function rgbaToDataURL(data, w, h){
 
 function askLayerImport(name, n, format = 'Photoshop', hasText = false){
   const dlg = $('layerDlg');
-  $('layerTitle').textContent = '匯入 ' + format + ' 圖層';
-  const source = `「${name}」${format === 'Photoshop' ? '' : '第 1 頁'}`;
+  $('layerTitle').textContent = tr(`匯入 ${format} 圖層`, `Import ${format.replace('／','/')} Layers`);
+  const source = tr(`「${name}」${format === 'Photoshop' ? '' : '第 1 頁'}`,
+    format === 'Photoshop' ? `“${name}”` : `Page 1 of “${name}”`);
   $('layerAskText').textContent = n > 1
-    ? `${source}有 ${n} 個圖層。要拆成可單獨移動、排序和隱藏的物件嗎？`
-    : `${source}含有文字。要把文字拆成可編輯物件嗎？`;
+    ? tr(`${source}有 ${n} 個圖層。要拆成可單獨移動、排序和隱藏的物件嗎？`, `${source} contains ${n} layers. Import them separately so you can move, reorder, and hide them?`)
+    : tr(`${source}含有文字。要把文字拆成可編輯物件嗎？`, `${source} contains text. Import it as editable text?`);
   $('layerInfo').textContent = format === 'Photoshop'
-    ? '拆成圖層只匯入可見圖層。合成單張圖可保留原始外觀。'
-    : '圖像與無法安全分離的文字會保留為點陣圖。若有跨圖層混合效果，請選「合成單張圖」以保留外觀。';
+    ? tr('拆成圖層只匯入可見圖層。合成單張圖可保留原始外觀。', 'Split Layers imports visible layers only. Choose Flatten to preserve the original appearance.')
+    : tr('圖像與無法安全分離的文字會保留為點陣圖。若有跨圖層混合效果，請選「合成單張圖」以保留外觀。', 'Images and text that cannot be separated reliably stay rasterized. Choose Flatten to preserve blending between layers.');
   $('layerTextOption').hidden = !hasText;
   $('layerText').checked = hasText;
-  $('layerSplit').textContent = n > 1 ? '拆成圖層' : '分離文字';
+  $('layerSplit').textContent = n > 1 ? tr('拆成圖層', 'Split Layers') : tr('分離文字', 'Separate Text');
   $('layerSplit').disabled = false;
   $('layerText').onchange = () => { $('layerSplit').disabled = n <= 1 && !$('layerText').checked; };
   return new Promise(resolve => {
@@ -4766,7 +5019,9 @@ async function readImageArtwork(f){
       if(choice === 'split' || choice === 'splitText'){
         const split = layers.map(l => choice === 'splitText' && l.editable
           ? { name:l.name, opacity:l.opacity, hidden:l.hidden, ...l.editable } : l);
-        const hint = choice === 'splitText' ? '已保留 ' + textCount + ' 個可編輯文字圖層。請檢查字型和位置。' : '';
+        const hint = choice === 'splitText' ? tr(
+          `已保留 ${textCount} 個可編輯文字圖層。請檢查字型和位置。`,
+          `Kept ${textCount} editable text ${textCount === 1 ? 'layer' : 'layers'}. Check fonts and placement.`) : '';
         return { width:psd.width, height:psd.height, dpi:psd.dpi, layers:split, hint };
       }
     }
@@ -4783,7 +5038,7 @@ async function readImageArtwork(f){
   el.src = url;
   try{ await el.decode(); }
   catch(e){
-    throw new Error(isTIFF(f) ? '無法解碼 TIFF。請轉為 PNG 再匯入。' : '無法解碼圖片，請確認檔案格式。');
+    throw new Error(isTIFF(f) ? tr('無法解碼 TIFF。請轉為 PNG 再匯入。', 'Could not decode the TIFF. Convert it to PNG and try again.') : tr('無法解碼圖片，請確認檔案格式。', 'Could not decode the image. Check the file format.'));
   }
   const width = el.naturalWidth, height = el.naturalHeight;
   const layer = { el, url, name:f.name.replace(/\.[^.]+$/, ''), left:0, top:0, w:width, h:height, opacity:1 };
@@ -4832,7 +5087,7 @@ async function importImageFiles(files, at){
   const destination = doc, imports = [];
   const special = list.filter(f => isPSD(f) || isVector(f));
   if(special.length){
-    $('hint').textContent = `正在解析 ${special.length} 個 PSD／AI／PDF 檔…`;
+    $('hint').textContent = tr(`正在解析 ${special.length} 個 PSD／AI／PDF 檔…`, `Reading ${special.length} PSD, AI or PDF ${special.length === 1 ? "file" : "files"}…`);
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   }
   for(const f of list){
@@ -4841,14 +5096,14 @@ async function importImageFiles(files, at){
       const artwork = await readImageArtwork(f);
       if(artwork) imports.push({ artwork, name:f.name.replace(/\.[^.]+$/, '') });
     }catch(err){
-      const tip = isPSD(f) ? '請在 Photoshop 儲存時勾選「最大相容性」，或改存 PNG。'
-                : /\.ai$/i.test(f.name) ? '請在 Illustrator 儲存時勾選「建立 PDF 相容檔案」，或另存有 Acrobat 圖層的 PDF。'
-                : /\.eps$/i.test(f.name) ? '請先將 EPS 轉存為 PDF。' : '';
-      alert(`無法讀取 ${f.name}：${err.message}` + (tip ? '\n\n' + tip : ''));
+      const tip = isPSD(f) ? tr('請在 Photoshop 儲存時勾選「最大相容性」，或改存 PNG。', 'Enable Maximize Compatibility when saving in Photoshop, or save as PNG.')
+                : /\.ai$/i.test(f.name) ? tr('請在 Illustrator 儲存時勾選「建立 PDF 相容檔案」，或另存有 Acrobat 圖層的 PDF。', 'Enable Create PDF Compatible File in Illustrator, or save a PDF with Acrobat layers.')
+                : /\.eps$/i.test(f.name) ? tr('請先將 EPS 轉存為 PDF。', 'Convert the EPS file to PDF first.') : '';
+      alert(tr(`無法讀取 ${f.name}：${err.message}`, `Could not read ${f.name}. ${err.message}`) + (tip ? '\n\n' + tip : ''));
     }
   }
   if(doc !== destination){
-    $('hint').textContent = '目標畫布已變更，已取消匯入。';
+    $('hint').textContent = tr('目標畫布已變更，已取消匯入。', 'Import canceled because the target canvas changed.');
     return;
   }
   // Do not touch the tab, dimensions or undo history until decoding succeeds.
@@ -4876,7 +5131,7 @@ stage.addEventListener('drop', async e => {
       dropped[files.indexOf(f)]?.getAsFileSystemHandle?.().catch(() => null)]));
     for(const f of projects){
       try{ await openProjectFile(f, await handles.get(f)); }
-      catch(error){ alert('無法讀取專案：'+error.message); }
+      catch(error){ alert(tr('無法讀取專案：', 'Could not read the project. ')+error.message); }
     }
     importImageFiles(files.filter(f => !projects.includes(f)), at);
   }
@@ -4911,11 +5166,19 @@ function pasteInternal(){
 }
 
 /* ================= layers panel ================= */
-const KIND = { image:'圖片', text:'文字', rect:'矩形', ellipse:'橢圓', line:'線條', path:'路徑' };
+const KIND = {
+  get image(){ return tr('圖片', 'Image'); },
+  get text(){ return tr('文字', 'Text'); },
+  get rect(){ return tr('矩形', 'Rectangle'); },
+  get ellipse(){ return tr('橢圓', 'Ellipse'); },
+  get line(){ return tr('線條', 'Line'); },
+  get path(){ return tr('路徑', 'Path'); }
+};
+const layerCountLabel = n => tr(n+' 層', n === 1 ? '1 layer' : n+' layers');
 function shapeLabel(s){
   if(s.name) return s.name;
-  if(s.type === 'text') return (s.text || '文字').split('\n')[0].slice(0, 24) || '文字';
-  return KIND[s.type] || '物件';
+  if(s.type === 'text') return (s.text || tr('文字', 'Text')).split('\n')[0].slice(0, 24) || tr('文字', 'Text');
+  return KIND[s.type] || tr('物件', 'Object');
 }
 const layerList = $('layerList');
 $('btnGroup').addEventListener('click',groupSel);
@@ -4935,7 +5198,7 @@ function layerRow(members, folder = false, masked = false){
     const fold = document.createElement('button');
     fold.className = 'fold';
     fold.textContent = s.groupFolded ? '▸' : '▾';
-    fold.title = s.groupFolded ? '展開群組' : '收合群組';
+    fold.title = s.groupFolded ? tr('展開群組', 'Expand group') : tr('收合群組', 'Collapse group');
     fold.setAttribute('aria-expanded',String(!s.groupFolded));
     row.append(fold);
   }else row.dataset.id = s.id;
@@ -4944,22 +5207,22 @@ function layerRow(members, folder = false, masked = false){
   const eye = document.createElement('button');
   eye.className = 'eye';
   eye.textContent = hidden ? '○' : folder && members.some(m => m.hidden) ? '◐' : '●';
-  eye.title = (hidden ? '顯示' : '隱藏') + (folder ? '群組' : '圖層');
+  eye.title = (hidden ? tr('顯示','Show ') : tr('隱藏','Hide ')) + (folder ? tr('群組','group') : tr('圖層','layer'));
   eye.disabled = masked;
-  if(masked) eye.title = '請先顯示群組';
+  if(masked) eye.title = tr('請先顯示群組', 'Show the group first');
   row.append(eye);
   if(folder) row.insertAdjacentHTML('beforeend','<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h8l2 3h10v11H2z"/></svg>');
   const nm = document.createElement('span'), kd = document.createElement('span');
   nm.className = 'lname';
-  nm.textContent = folder ? s.groupName || '群組' : shapeLabel(s);
-  nm.title = nm.textContent + '（雙擊改名）';
+  nm.textContent = folder ? s.groupName || tr('群組', 'Group') : shapeLabel(s);
+  nm.title = nm.textContent + tr('（雙擊改名）', ' (double-click to rename)');
   kd.className = 'lkind';
-  kd.textContent = folder ? members.length+' 層' : KIND[s.type] || '';
+  kd.textContent = folder ? layerCountLabel(members.length) : KIND[s.type] || '';
   row.append(nm,kd);
   return row;
 }
 function renderLayers(){
-  const key = JSON.stringify(doc.shapes.map(s => [s.id,shapeLabel(s),s.type,s.hidden,
+  const key = uiLanguage + JSON.stringify(doc.shapes.map(s => [s.id,shapeLabel(s),s.type,s.hidden,
     s.group,s.groupName,s.groupFolded,s.groupHidden]));
   if(layerList._key !== key){
     layerList._key = key;
@@ -4970,7 +5233,8 @@ function renderLayers(){
       groups.get(s.group).push(s);
     }
     $('layerCount').textContent = doc.shapes.length ?
-      doc.shapes.length+' 層'+(groups.size ? ' · '+groups.size+' 組' : '') : '';
+      layerCountLabel(doc.shapes.length) + (groups.size ? ' · ' +
+        tr(groups.size+' 組', groups.size === 1 ? '1 group' : groups.size+' groups') : '') : '';
     const frag = document.createDocumentFragment();
     const seen = new Set();
     // The panel lists the frontmost item first. Rendering a folder should
@@ -4988,7 +5252,7 @@ function renderLayers(){
       }
     }
     layerList.replaceChildren(frag);
-    if(!doc.shapes.length) layerList.innerHTML = '<div id="layerEmpty">尚無物件</div>';
+    if(!doc.shapes.length) layerList.innerHTML = tr('<div id="layerEmpty">尚無物件</div>', '<div id="layerEmpty">No layers yet</div>');
   }
   // Keep nodes attached on the first click so a double-click can rename.
   const selection = JSON.stringify(sel);
@@ -5010,7 +5274,11 @@ layerList.addEventListener('click', e => {
     return;
   }
   if(tool === 'warp' && !e.target.closest('.eye')){
-    pickWarpImage(row.dataset.id);
+    if(row.dataset.group){
+      const strokes = members.filter(s => !s.hidden && warpStroke(s));
+      if(strokes.length) return startStrokeWarp(strokes);
+    }
+    pickWarpTarget(row.dataset.id);
     return;
   }
   if(e.target.closest('.eye')){
@@ -5143,7 +5411,7 @@ function syncPanel(){
   $('btnUngroup').disabled = !shapes.some(s => s.group);
   show('align', shapes.length >= 1);
   const unitCount = shapes.some(s => s.group) ? selectionUnits().length : shapes.length;
-  $('alignRef').textContent = unitCount >= 2 ? '（對齊選取範圍）' : '（對齊畫布）';
+  $('alignRef').textContent = unitCount >= 2 ? tr('（對齊選取範圍）', '(to selection)') : tr('（對齊畫布）', '(to canvas)');
   $('alDx').disabled = $('alDy').disabled = unitCount < 3;
   show('image', !!one && one.type === 'image' && !bgState && !warpState);
   show('bg', !!bgState);
@@ -5156,12 +5424,12 @@ function syncPanel(){
   show('corner', types.has('rect') || tool === 'rect');
   show('text', textCtx);
   $('textHeading').classList.toggle('editing',!!editingTextId);
-  $('textState').textContent = editingTextId ? '正在編輯文字' : selectedLabel() ? '已選取文字框' : '文字';
+  $('textState').textContent = editingTextId ? tr('正在編輯文字', 'Editing Text') : selectedLabel() ? tr('已選取文字框', 'Text Box Selected') : tr('文字', 'Text');
   $('btnEditText').hidden = !selectedLabel() || !!editingTextId;
   show('op', shapes.length > 0);
   show('pos', shapes.length > 1 || (!!one && one.type !== 'line'));
   show('canvas', shapes.length === 0);
-  $('posSelInfo').textContent = shapes.length > 1 ? `（${shapes.length} 個物件）` : '';
+  $('posSelInfo').textContent = shapes.length > 1 ? tr(`（${shapes.length} 個物件）`, `(${shapes.length} objects)`) : '';
   $('propHint').style.display = shapes.length || drawTool || textCtx ? 'none' : 'block';
 
   const ref = shapes.find(s => ['line','path','rect','ellipse'].includes(s.type));
@@ -5185,17 +5453,17 @@ function syncPanel(){
     $('btnNodeEdit').disabled = false;
     $('btnSmooth').disabled = !isPath && one.type !== 'line';
     $('btnToPath').disabled = isPath && !!nodeEdit;
-    $('btnToPath').textContent = isPath ? '編輯節點' : '轉為路徑';
+    $('btnToPath').textContent = isPath ? tr('編輯節點', 'Edit Nodes') : tr('轉為路徑', 'Convert to Path');
     $('btnCornerTgl').disabled = !(nodeEdit && nodeEdit.sel != null);
   }
   const nodeShape = one && (one.type === 'path' || one.type === 'line') ? one : null;
   if(nodeShape){
-    $('btnNodeEdit').textContent = nodeEdit ? '結束編輯' : '編輯節點';
+    $('btnNodeEdit').textContent = nodeEdit ? tr('結束編輯', 'Finish Editing') : tr('編輯節點', 'Edit Nodes');
     $('btnNodeEdit').classList.toggle('primary', !!nodeEdit);
-    $('btnSmooth').textContent = nodeShape.smooth === false ? '改為曲線' : '改為折線';
+    $('btnSmooth').textContent = nodeShape.smooth === false ? tr('改為曲線', 'Make Curved') : tr('改為折線', 'Make Straight');
     $('nodeHint').textContent = nodeEdit
-      ? '點線上任一處新增節點，拖動節點彎曲，連點兩下節點可刪除。'
-      : '按「編輯節點」或雙擊線條即可加入節點並拉出弧線。';
+      ? tr('點線上任一處新增節點，拖動節點彎曲，連點兩下節點可刪除。', 'Click the line to add a node, drag a node to bend the line, or double-click a node to delete it.')
+      : tr('按「編輯節點」或雙擊線條即可加入節點並拉出弧線。', 'Click Edit Nodes or double-click a line to add nodes and bend the line.');
   }
   const fref = shapes.find(s => ['rect','ellipse','path'].includes(s.type));
   $('inFill').value = fref ? (fref.fill || defaults.fill) : defaults.fill;
@@ -5429,7 +5697,7 @@ $('bgEyedrop').addEventListener('click', () => {
   bgState.picking = !bgState.picking;
   $('bgEyedrop').classList.toggle('on', bgState.picking);
   stage.className = bgState.picking ? 'c-cross' : '';
-  $('hint').textContent = bgState.picking ? '請在圖片上點選要去除的顏色。' : '';
+  $('hint').textContent = bgState.picking ? tr('請在圖片上點選要去除的顏色。', 'Click the color you want to remove from the image.') : '';
 });
 ['bgTol','bgSoft','bgShrink'].forEach(id => $(id).addEventListener('input', e => {
   $(id + 'Val').textContent = e.target.value;
@@ -5442,7 +5710,7 @@ $('bgCancel').addEventListener('click', cancelBgRemove);
 $('btnCropCanvas').addEventListener('click', () => startCropCanvas());
 $('btnTrim').addEventListener('click', () => {
   const b = contentBounds();
-  if(!b){ $('hint').textContent = '畫布上還沒有物件。'; return; }
+  if(!b){ $('hint').textContent = tr('畫布上還沒有物件。', 'The canvas is empty.'); return; }
   const pad = Math.round(Math.min(b.w, b.h) * 0.02);
   startCropCanvas({
     x: clamp(b.x - pad, 0, doc.w), y: clamp(b.y - pad, 0, doc.h),
@@ -5464,12 +5732,12 @@ $('btnRatio').addEventListener('click', async () => {
 /* ================= top bar ================= */
 /* ================= new document ================= */
 const PRESETS = [
-  { name:'A4 直式', w:210, h:297 },
-  { name:'A4 橫式', w:297, h:210 },
-  { name:'A3 直式', w:297, h:420 },
-  { name:'A3 橫式', w:420, h:297 },
-  { name:'期刊單欄', w:90, h:120, note:'90 × 120 mm' },
-  { name:'期刊雙欄', w:180, h:240, note:'180 × 240 mm' }
+  { get name(){ return tr('A4 直式', 'A4 Portrait'); }, w:210, h:297 },
+  { get name(){ return tr('A4 橫式', 'A4 Landscape'); }, w:297, h:210 },
+  { get name(){ return tr('A3 直式', 'A3 Portrait'); }, w:297, h:420 },
+  { get name(){ return tr('A3 橫式', 'A3 Landscape'); }, w:420, h:297 },
+  { get name(){ return tr('期刊單欄', 'Single Column'); }, w:90, h:120, note:'90 × 120 mm' },
+  { get name(){ return tr('期刊雙欄', 'Double Column'); }, w:180, h:240, note:'180 × 240 mm' }
 ];
 let presetPick = 0;
 function mmToPx(mm, ppi){ return Math.max(10, Math.round(mm / 25.4 * ppi)); }
@@ -5483,7 +5751,7 @@ function updateNewInfo(){
   const ppi = +$('newPPI').value;
   const w = +$('newW').value || 210, h = +$('newH').value || 297;
   $('newInfo').innerHTML =
-    `畫布 <b>${mmToPx(w, ppi)} × ${mmToPx(h, ppi)} px</b>　（${w} × ${h} mm，${ppi} ppi）`;
+    tr(`畫布 <b>${mmToPx(w, ppi)} × ${mmToPx(h, ppi)} px</b>　（${w} × ${h} mm，${ppi} ppi）`, `Canvas <b>${mmToPx(w, ppi)} × ${mmToPx(h, ppi)} px</b> (${w} × ${h} mm, ${ppi} ppi)`);
 }
 function openNewDialog(){
   const p = PRESETS[presetPick] || PRESETS[0];
@@ -5530,7 +5798,7 @@ async function openProjectFile(file, handle = null, token = null){
     const image = new Image();
     image.src = tiff;
     try{ await image.decode(); }
-    catch(e){ throw new Error('此環境無法解碼專案中的 TIFF 原圖。請用 Mac 版開啟，或將來源圖轉為 PNG。'); }
+    catch(e){ throw new Error(tr('此環境無法解碼專案中的 TIFF 原圖。請用 Mac 版開啟，或將來源圖轉為 PNG。', 'This browser cannot decode TIFF images in the project. Open it in the Mac app or convert the source images to PNG.')); }
   }
   // Only a .sloth from a trusted file picker or the native shell can be replaced.
   const target = /\.sloth$/i.test(file.name) && (token || handle?.createWritable)
@@ -5540,7 +5808,7 @@ async function openProjectFile(file, handle = null, token = null){
 async function openProjectHandles(handles){
   for(const handle of handles){
     try{ await openProjectFile(await handle.getFile(), handle); }
-    catch(error){ alert('無法讀取專案：'+error.message); }
+    catch(error){ alert(tr('無法讀取專案：', 'Could not read the project. ')+error.message); }
   }
 }
 $('btnOpen').addEventListener('click', async () => {
@@ -5548,44 +5816,44 @@ $('btnOpen').addEventListener('click', async () => {
   if(!window.showOpenFilePicker){ $('fileProj').click(); return; }
   try{
     await openProjectHandles(await window.showOpenFilePicker({types:[{
-      description:'LazyFig 專案', accept:{'application/octet-stream':['.sloth','.json','.png']}
+      description:tr('LazyFig 專案', 'LazyFig Project'), accept:{'application/octet-stream':['.sloth','.json','.png']}
     }]}));
   }catch(e){
     if(e.name === 'SecurityError') $('fileProj').click();
-    else if(e.name !== 'AbortError') alert('無法開啟專案：'+e.message);
+    else if(e.name !== 'AbortError') alert(tr('無法開啟專案：', 'Could not open the project. ')+e.message);
   }
 });
 $('fileProj').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if(!f) return;
   try{ await openProjectFile(f); }
-  catch(err){ alert('無法讀取專案：'+err.message); }
+  catch(err){ alert(tr('無法讀取專案：', 'Could not read the project. ')+err.message); }
 });
 // Validate before touching the current workspace. Keep the v2 payload so old
 // JSON backups and the PNG container share a single, lossless document model.
 function validateProject(data){
   const pages = data?.v === 2 ? data.tabs : data?.doc ? [{doc:data.doc}] : null;
-  if(!Array.isArray(pages) || !pages.length) throw new Error('不是有效的 LazyFig 專案。');
+  if(!Array.isArray(pages) || !pages.length) throw new Error(tr('不是有效的 LazyFig 專案。', 'This is not a valid LazyFig project.'));
   for(const t of pages){
     const d = t?.doc;
     if(!d || !Number.isFinite(d.w) || !Number.isFinite(d.h) || d.w <= 0 || d.h <= 0 || !Array.isArray(d.shapes))
-      throw new Error('專案畫布資料不完整。');
+      throw new Error(tr('專案畫布資料不完整。', 'The project is missing canvas data.'));
     if((d.ppi != null && (!Number.isFinite(d.ppi) || d.ppi <= 0)) || (t.name != null && typeof t.name !== 'string'))
-      throw new Error('專案設定資料不正確。');
+      throw new Error(tr('專案設定資料不正確。', 'Invalid project settings.'));
     for(const s of d.shapes){
-      if(!s || !['image','text','rect','ellipse','line','path'].includes(s.type)) throw new Error('專案圖層資料不完整。');
+      if(!s || !['image','text','rect','ellipse','line','path'].includes(s.type)) throw new Error(tr('專案圖層資料不完整。', 'The project is missing layer data.'));
       const fields=s.type === 'line' ? ['x1','y1','x2','y2'] : s.type === 'path' ? [] : ['x','y','w','h'];
       if(fields.some(k => !Number.isFinite(s[k])) ||
          (s.type === 'path' && (!Array.isArray(s.pts) || !s.pts.length || s.pts.some(p => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y)))) ||
          (s.type === 'text' && (typeof s.text !== 'string' || !Number.isFinite(s.size) || s.size <= 0)))
-        throw new Error('專案圖層座標或文字資料不完整。');
+        throw new Error(tr('專案圖層座標或文字資料不完整。', 'The project is missing layer coordinates or text.'));
       if(s.type === 'image' && (typeof data.assets?.[s.asset] !== 'string' || !data.assets[s.asset].startsWith('data:image/')))
-        throw new Error('專案缺少原圖資料。');
+        throw new Error(tr('專案缺少原圖資料。', 'The project is missing source images.'));
     }
   }
   return data;
 }
-function openProjectData(input, name = '未命名', target = null, recovered = false){
+function openProjectData(input, name = tr('未命名', 'Untitled'), target = null, recovered = false){
   const data = clone(validateProject(input));
   const pages = data.v === 2 ? data.tabs : [{name,doc:data.doc}];
   // IDs from an older session may already exist here. Remap them so opening a
@@ -5623,8 +5891,7 @@ function openProjectData(input, name = '未命名', target = null, recovered = f
   projectEpoch++;
   projectTarget = offset || recovered ? null : target;
   savedLayout = offset || recovered ? null : layoutKey();
-  projectMessage = offset ? '已合併專案，請另存新檔' : recovered ? '已復原，請另存新檔' :
-    projectTarget ? '已開啟' : '已開啟，請另存新檔';
+  projectMessage = offset ? 'merged' : recovered ? 'restored' : projectTarget ? 'opened' : 'imported';
   updateProjectStatus();
 }
 function projectSnapshot(){
@@ -5640,22 +5907,22 @@ function projectSnapshot(){
 const PROJECT_MAGIC = new TextEncoder().encode('FigureLab\0');
 const PROJECT_LIMIT = 512 * 1024 * 1024;
 function pngChunks(bytes){
-  if(![137,80,78,71,13,10,26,10].every((b,i) => bytes[i] === b)) throw new Error('PNG 檔頭不正確。');
+  if(![137,80,78,71,13,10,26,10].every((b,i) => bytes[i] === b)) throw new Error(tr('PNG 檔頭不正確。', 'Invalid PNG header.'));
   const dv = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength), chunks = [];
   for(let pos=8; pos+12<=bytes.length;){
     const length=dv.getUint32(pos), end=pos+12+length;
-    if(length>0x7fffffff || end>bytes.length) throw new Error('PNG 檔案不完整。');
+    if(length>0x7fffffff || end>bytes.length) throw new Error(tr('PNG 檔案不完整。', 'The PNG file is incomplete.'));
     const type=String.fromCharCode(...bytes.subarray(pos+4,pos+8));
-    if(dv.getUint32(end-4) !== crc32(bytes,pos+4,end-4)) throw new Error('PNG 資料已損毀（檢查碼不符）。');
-    if(!chunks.length && (type !== 'IHDR' || length !== 13)) throw new Error('PNG 缺少影像檔頭。');
+    if(dv.getUint32(end-4) !== crc32(bytes,pos+4,end-4)) throw new Error(tr('PNG 資料已損毀（檢查碼不符）。', 'PNG checksum mismatch. The data is corrupt.'));
+    if(!chunks.length && (type !== 'IHDR' || length !== 13)) throw new Error(tr('PNG 缺少影像檔頭。', 'The PNG is missing its image header.'));
     chunks.push({type,start:pos,dataStart:pos+8,end,length});
     if(type === 'IEND'){
-      if(length || end !== bytes.length) throw new Error('PNG 結尾不正確。');
+      if(length || end !== bytes.length) throw new Error(tr('PNG 結尾不正確。', 'Invalid PNG end marker.'));
       return chunks;
     }
     pos=end;
   }
-  throw new Error('PNG 檔案不完整。');
+  throw new Error(tr('PNG 檔案不完整。', 'The PNG file is incomplete.'));
 }
 function pngChunk(type, payload){
   const chunk = new Uint8Array(payload.length+12), dv = new DataView(chunk.buffer);
@@ -5666,7 +5933,7 @@ function pngChunk(type, payload){
 async function projectPNG(png, payload){
   validateProject(payload);
   const json = new TextEncoder().encode(JSON.stringify(payload));
-  if(json.length>PROJECT_LIMIT) throw new Error('專案資料超過 512 MB。');
+  if(json.length>PROJECT_LIMIT) throw new Error(tr('專案資料超過 512 MB。', 'Project data exceeds 512 MB.'));
   const packed = typeof DecompressionStream === 'function' ? await deflateBytes(json) : null;
   const body=packed || json, metadata=new Uint8Array(PROJECT_MAGIC.length+2+body.length);
   metadata.set(PROJECT_MAGIC); metadata[PROJECT_MAGIC.length]=1;
@@ -5678,35 +5945,35 @@ async function projectPNG(png, payload){
     parts.push(png.subarray(c.start,c.end));
   }
   const blob=new Blob(parts,{type:'image/png'});
-  if(blob.size>PROJECT_LIMIT) throw new Error('專案檔超過 512 MB，請減少分頁或原圖大小。');
+  if(blob.size>PROJECT_LIMIT) throw new Error(tr('專案檔超過 512 MB，請減少分頁或原圖大小。', 'The project exceeds 512 MB. Reduce the number of tabs or the size of the source images.'));
   return blob;
 }
 async function readProjectFile(file){
-  if(file.size>PROJECT_LIMIT) throw new Error('專案檔超過 512 MB。');
+  if(file.size>PROJECT_LIMIT) throw new Error(tr('專案檔超過 512 MB。', 'The project file exceeds 512 MB.'));
   const bytes = await blobBytes(file);
   if(bytes[0] !== 137) return validateProject(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
   const chunks=pngChunks(bytes).filter(c => c.type === 'flAB');
-  if(!chunks.length) throw new Error('這是一般 PNG，不含可編輯專案；請用「匯入圖片」。專案需由「儲存專案」產生。');
-  if(chunks.length !== 1) throw new Error('PNG 含有重複的專案資料。');
+  if(!chunks.length) throw new Error(tr('這是一般 PNG，不含可編輯專案；請用「匯入圖片」。專案需由「儲存專案」產生。', 'This PNG contains no editable project. Use Import to add it as an image, or open a file created with Save Project.'));
+  if(chunks.length !== 1) throw new Error(tr('PNG 含有重複的專案資料。', 'The PNG contains duplicate project data.'));
   const c=chunks[0], header=PROJECT_MAGIC.length+2, data=bytes.subarray(c.dataStart,c.end-4);
   if(data.length<header || !PROJECT_MAGIC.every((b,i) => data[i]===b) || data[header-2]!==1)
-    throw new Error('專案格式不支援，可能需要更新 LazyFig。');
+    throw new Error(tr('專案格式不支援，可能需要更新 LazyFig。', 'Unsupported project format. You may need a newer version of LazyFig.'));
   const compression=data[header-1];
   let body=data.subarray(header);
   if(compression === 1){
-    if(typeof DecompressionStream !== 'function') throw new Error('此瀏覽器不支援專案解壓縮，請更新瀏覽器或 macOS。');
+    if(typeof DecompressionStream !== 'function') throw new Error(tr('此瀏覽器不支援專案解壓縮，請更新瀏覽器或 macOS。', 'This browser cannot decompress the project. Update your browser or macOS.'));
     const reader=new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
     const parts=[]; let size=0;
     try{
       while(true){
         const {done,value}=await reader.read(); if(done) break;
         size+=value.length;
-        if(size>PROJECT_LIMIT) throw new Error('解壓縮後的專案超過 512 MB。');
+        if(size>PROJECT_LIMIT) throw new Error(tr('解壓縮後的專案超過 512 MB。', 'The decompressed project exceeds 512 MB.'));
         parts.push(value);
       }
     }catch(error){ await reader.cancel().catch(()=>{}); throw error; }
     body=await blobBytes(new Blob(parts));
-  } else if(compression !== 0) throw new Error('不支援的專案壓縮格式。');
+  } else if(compression !== 0) throw new Error(tr('不支援的專案壓縮格式。', 'Unsupported project compression format.'));
   return validateProject(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body)));
 }
 async function createProjectFile(payload = projectSnapshot()){
@@ -5718,7 +5985,7 @@ async function createProjectFile(payload = projectSnapshot()){
       mmW:page.w/(page.ppi || 300)*25.4,baseDpi:page.ppi || 300,detail:true});
     canvas=cnv;
     const blob=await new Promise(resolve => cnv.toBlob(resolve,'image/png'));
-    if(!blob) throw new Error('無法產生專案預覽圖。');
+    if(!blob) throw new Error(tr('無法產生專案預覽圖。', 'Could not create the project preview.'));
     return await projectPNG(pngWithDPI(await blobBytes(blob),dpi),payload);
   }finally{ if(canvas) canvas.width=canvas.height=1; }
 }
@@ -5738,6 +6005,14 @@ function download(name, blob){
 // The file identity belongs to the workspace, never to a tab or backup.
 // Keep capabilities out of JSON, undo, clipboard, and IndexedDB.
 let projectTarget = null, savedLayout = null, projectEpoch = 0;
+const projectMessages = {
+  get merged(){ return tr('已合併專案，請另存新檔', 'Projects merged · Use Save As'); },
+  get restored(){ return tr('已復原，請另存新檔', 'Restored · Use Save As'); },
+  get opened(){ return tr('已開啟', 'Opened'); },
+  get imported(){ return tr('已開啟，請另存新檔', 'Opened · Use Save As'); },
+  get saved(){ return tr('已儲存', 'Saved'); },
+  get download(){ return tr('已送出下載，請確認檔案', 'Download started · Check your downloads'); }
+};
 let projectMessage = '', statusTimer = null, savingProject = false;
 function layoutKey(pages = tabs){
   // Asset IDs change when an image is edited. Ignore zoom, selection, and
@@ -5751,12 +6026,12 @@ function hasChanges(){
 function updateProjectStatus(){
   const el = $('projectStatus');
   const dirty = hasChanges(), name = projectTarget?.name;
-  const label = savingProject ? '儲存中…' : dirty && savedLayout !== null ? '尚未儲存' : projectMessage;
+  const label = savingProject ? tr('儲存中…', 'Saving…') : dirty && savedLayout !== null ? tr('尚未儲存', 'Unsaved changes') : projectMessages[projectMessage];
   const text = [label, name].filter(Boolean).join(' · ');
   if(el.textContent !== text) el.textContent = text;
   el.title = text;
   el.dataset.dirty = String(dirty && !savingProject);
-  document.title = (dirty ? '• ' : '') + (name ? name+' — ' : '') + 'LazyFig 圖稿編輯器';
+  document.title = (dirty ? '• ' : '') + (name ? name+' — ' : '') + tr('LazyFig 圖稿編輯器', 'LazyFig Figure Editor');
 }
 function resetProject(){
   projectEpoch++;
@@ -5789,18 +6064,18 @@ async function saveProject(asNew = false){
   updateProjectStatus();
   try{
     const payload = projectSnapshot();
-    const stem = (payload.tabs[payload.activeTab].name || 'LazyFig-專案').replace(/[\\/:*?"<>|]/g,'-');
-    const name = asNew && projectTarget ? projectTarget.name.replace(/\.sloth$/i,' 副本.sloth') : projectTarget?.name || stem+'.sloth';
+    const stem = (payload.tabs[payload.activeTab].name || tr('LazyFig-專案', 'LazyFig-Project')).replace(/[\\/:*?"<>|]/g,'-');
+    const name = asNew && projectTarget ? projectTarget.name.replace(/\.sloth$/i,tr(' 副本.sloth', ' copy.sloth')) : projectTarget?.name || stem+'.sloth';
     const type = 'application/x-figurelab-sloth';
     let handle = target?.handle;
     // Request access during the user gesture, before asynchronous PNG encoding.
     if(!nativeFiles && !handle && window.showSaveFilePicker){
       handle = await window.showSaveFilePicker({suggestedName:name,
-        types:[{description:'LazyFig 專案',accept:{[type]:['.sloth']}}],excludeAcceptAllOption:true});
-      if(!/\.sloth$/i.test(handle.name)) throw new Error('請使用 .sloth 副檔名。');
+        types:[{description:tr('LazyFig 專案', 'LazyFig Project'),accept:{[type]:['.sloth']}}],excludeAcceptAllOption:true});
+      if(!/\.sloth$/i.test(handle.name)) throw new Error(tr('請使用 .sloth 副檔名。', 'Use the .sloth extension.'));
     }
     if(handle?.requestPermission && await handle.requestPermission({mode:'readwrite'}) !== 'granted')
-      throw new Error('沒有原檔寫入權限，請使用「另存新檔」。');
+      throw new Error(tr('沒有原檔寫入權限，請使用「另存新檔」。', 'You do not have permission to write to this file. Use Save As.'));
     const blob = new Blob([await createProjectFile(payload)],{type});
     let next = null;
     if(nativeFiles){
@@ -5811,7 +6086,7 @@ async function saveProject(asNew = false){
       if(target){
         const current = await handle.getFile();
         if(current.lastModified !== target.modified || current.size !== target.size)
-          throw new Error('原檔已在其他地方變更，請使用「另存新檔」以保留兩份內容。');
+          throw new Error(tr('原檔已在其他地方變更，請使用「另存新檔」以保留兩份內容。', 'The file changed outside LazyFig. Use Save As to keep both versions.'));
       }
       const writer = await handle.createWritable();
       try{ await writer.write(blob); await writer.close(); }
@@ -5825,11 +6100,11 @@ async function saveProject(asNew = false){
     if(epoch !== projectEpoch) return false;
     projectTarget = next;
     savedLayout = layoutKey(payload.tabs);
-    projectMessage = next ? '已儲存' : '已送出下載，請確認檔案';
+    projectMessage = next ? 'saved' : 'download';
     tabs.forEach(t => { delete t.startup; t.autoSize = false; });
     return true;
   }catch(error){
-    if(error.name !== 'AbortError') alert('儲存專案失敗：'+(error.message || error));
+    if(error.name !== 'AbortError') alert(tr('儲存專案失敗：', 'Could not save the project. ')+(error.message || error));
     return false;
   }finally{
     savingProject = false;
@@ -5886,11 +6161,11 @@ function updateExportInfo(){
   const mp = px.w * px.h / 1e6;
   const low = dpi < 300;
   $('expInfo').innerHTML =
-    `輸出 <b>${px.w} × ${px.h} px</b>（${mp.toFixed(1)} MP）<br>` +
-    `列印尺寸 ${mmW.toFixed(1)} × ${mmH.toFixed(1)} mm<br>` +
-    `實際解析度 <b>${dpi} ppi</b>` +
-    (px.limited ? '<br>已達自動細節模式的 6400 萬像素／邊長上限' : '') +
-    (low ? '<br><span class="warn">⚠ 低於 300 ppi，多數期刊不接受</span>' : '');
+    tr(`輸出 <b>${px.w} × ${px.h} px</b>（${mp.toFixed(1)} MP）<br>`, `Output <b>${px.w} × ${px.h} px</b> (${mp.toFixed(1)} MP)<br>`) +
+    tr(`列印尺寸 ${mmW.toFixed(1)} × ${mmH.toFixed(1)} mm<br>`, `Print size ${mmW.toFixed(1)} × ${mmH.toFixed(1)} mm<br>`) +
+    tr(`實際解析度 <b>${dpi} ppi</b>`, `Actual resolution <b>${dpi} ppi</b>`) +
+    (px.limited ? tr('<br>已達自動細節模式的 6400 萬像素／邊長上限', '<br>Automatic detail reached the 64 MP or maximum edge limit.') : '') +
+    (low ? tr('<br><span class="warn">⚠ 低於 300 ppi，多數期刊不接受</span>', '<br><span class="warn">⚠ Below 300 ppi. Most journals require higher resolution.</span>') : '');
 }
 function drawVectorShape(ctx, s){
   if(s.type === 'text'){
@@ -5949,18 +6224,18 @@ async function renderRaster(transparent, forceOpaque = false, options = {}){
       if(original && original.getAttribute('src') === options.sourceAssets[s.asset]) return [s.asset, original];
       const im=await new Promise((resolve,reject) => {
         const image=new Image(); image.onload=()=>resolve(image);
-        image.onerror=()=>reject(new Error(`無法解碼原圖：${shapeLabel(s)}`)); image.src=options.sourceAssets[s.asset];
+        image.onerror=()=>reject(new Error(tr(`無法解碼原圖：${shapeLabel(s)}`, `Could not decode the source image “${shapeLabel(s)}”.`))); image.src=options.sourceAssets[s.asset];
       });
       return [s.asset,im];
     }
     const c = await loadAsset(s.asset);
-    if(!c?.el) throw new Error(`無法解碼原圖：${shapeLabel(s)}`);
+    if(!c?.el) throw new Error(tr(`無法解碼原圖：${shapeLabel(s)}`, `Could not decode the source image “${shapeLabel(s)}”.`));
     return [s.asset,c.el];
   }));
   await document.fonts.ready;
   const imageInfo=Object.fromEntries(loaded.map(([id,im]) => [id,{w:im.naturalWidth,h:im.naturalHeight}]));
   const px = exportPixels({w:dw,h:dh,shapes},mmW,baseDpi,detail,imageInfo), images = new Map(loaded);
-  if(px.w*px.h > 240e6 || Math.max(px.w,px.h) > 32767) throw new Error(`輸出尺寸過大（${px.w}×${px.h}），請降低解析度或列印寬度。`);
+  if(px.w*px.h > 240e6 || Math.max(px.w,px.h) > 32767) throw new Error(tr(`輸出尺寸過大（${px.w}×${px.h}），請降低解析度或列印寬度。`, `Output too large (${px.w} × ${px.h} px). Reduce the resolution or print width.`));
   const cnv = document.createElement('canvas'); cnv.width=px.w; cnv.height=px.h;
   const ctx = cnv.getContext('2d');
   ctx.scale(px.w/dw, px.h/dh);
@@ -5983,7 +6258,7 @@ async function exportRaster(kind){
   let dpi = exportPixels().dpi;
   const transparent = ($('expTrans').checked || doc.transparent) && kind !== 'jpeg';
   let outputCanvas;
-  $('hint').textContent = `正在以 ${dpi} ppi 產生 ${kind.toUpperCase()}…`;
+  $('hint').textContent = tr(`正在以 ${dpi} ppi 產生 ${kind.toUpperCase()}…`, `Generating ${kind.toUpperCase()} at ${dpi} ppi…`);
   try{
     const { cnv, ctx, w, h, dpi:actualDpi } = await renderRaster(transparent, kind === 'jpeg');
     outputCanvas = cnv;
@@ -6004,10 +6279,10 @@ async function exportRaster(kind){
       const pdf = await encodePDF(data, w, h, dpi, transparent);
       download('figure.pdf', new Blob([pdf], { type:'application/pdf' }));
     }
-    $('hint').textContent = `已輸出 ${w} × ${h} px（${dpi} ppi）`;
+    $('hint').textContent = tr(`已輸出 ${w} × ${h} px（${dpi} ppi）`, `Exported ${w} × ${h} px (${dpi} ppi)`);
   }catch(err){
     $('hint').textContent = '';
-    alert('匯出失敗：' + err.message);
+    alert(tr('匯出失敗：', 'Export failed. ') + err.message);
   }finally{
     if(outputCanvas) outputCanvas.width = outputCanvas.height = 1;
   }
@@ -6032,12 +6307,13 @@ $('btnBack').addEventListener('click', () => zorder('back'));
 $('btnDel').addEventListener('click', deleteSel);
 $('btnHelp').addEventListener('click', () => $('helpDlg').showModal());
 $('helpClose').addEventListener('click', () => $('helpDlg').close());
-$('btnRecover').addEventListener('click', async () => {
+$('helpDlg').addEventListener('click', async e => {
+  if(!e.target.closest('#btnRecover')) return;
   $('btnRecover').disabled=true;
   try{
     if(await tryRestoreAutosave()) $('helpDlg').close();
-    else alert('目前沒有可復原的自動備份。請用「開啟專案」選擇已儲存的檔案。');
-  }catch(error){ alert('無法復原備份：'+error.message); }
+    else alert(tr('目前沒有可復原的自動備份。請用「開啟專案」選擇已儲存的檔案。', 'No automatic backup is available. Use Open Project to select a saved file.'));
+  }catch(error){ alert(tr('無法復原備份：', 'Could not restore the backup. ')+error.message); }
   finally{ $('btnRecover').disabled=false; }
 });
 document.querySelectorAll('.tool[data-tool]').forEach(b => b.addEventListener('click', () => {
@@ -6060,10 +6336,11 @@ $('z100').addEventListener('click', () => {
 document.addEventListener('keydown', e => {
   if(e.isComposing || e.keyCode === 229 || e.altKey || !(e.metaKey || e.ctrlKey)) return;
   const k = e.key.toLowerCase();
-  if(k !== 's' && k !== 'o' && !(e.ctrlKey && k === 'tab')) return;
+  if(k !== 's' && k !== 'o' && k !== ',' && !(e.ctrlKey && k === 'tab')) return;
   e.preventDefault();
   if(document.querySelector('dialog[open]') || e.repeat) return;
-  if(k === 's') saveProject(e.shiftKey);
+  if(k === ',') showLanguageSettings();
+  else if(k === 's') saveProject(e.shiftKey);
   else if(k === 'o') $('btnOpen').click();
   else if(tabs.length > 1) switchTab((activeTab + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length);
 },true);
@@ -6386,7 +6663,7 @@ function paintIcons(){
   document.querySelectorAll('#sec-align button[data-al]').forEach(b => {
     if(b.querySelector('.bi')) return;
     const label = b.textContent.trim();
-    if(label) b.title = label;
+    if(label){ b.title = label; b.setAttribute('aria-label',label); }
     b.innerHTML = iconSVG('al-' + b.dataset.al);
   });
 }
@@ -6400,6 +6677,7 @@ function inField(){
 }
 window.flCommand = function(cmd){
   if(document.querySelector('dialog[open]')) return;
+  if(cmd === 'settings'){ showLanguageSettings(); return; }
   if(cmd.startsWith('tool-')){ setTool(cmd.slice(5)); return; }
   if(cmd.startsWith('align-')){ align(cmd.slice(6)); return; }
   switch(cmd){
@@ -6465,6 +6743,7 @@ window.flCommand = function(cmd){
 // Returns text for the native side to place on the pasteboard, or null when
 // the selection is shapes rather than characters.
 window.flCopyPayload = function(cut){
+  if($('languageDlg').open) return null;
   if(inField()){
     const el = document.activeElement;
     if(el.isContentEditable){
@@ -6488,6 +6767,7 @@ window.flCopyPayload = function(cut){
   return null;
 };
 window.flPaste = function(imgB64, text){
+  if($('languageDlg').open) return;
   if(inField()){
     if(!text) return;
     const el = document.activeElement, s = el.selectionStart;
@@ -6500,7 +6780,7 @@ window.flPaste = function(imgB64, text){
   if(imgB64){
     const bin = atob(imgB64), b = new Uint8Array(bin.length);
     for(let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-    importImageFiles([new File([b], '貼上的圖片.png', { type:'image/png' })]);
+    importImageFiles([new File([b], tr('貼上的圖片.png', 'Pasted image.png'), { type:'image/png' })]);
     return;
   }
   pasteInternal();
@@ -6514,21 +6794,257 @@ window.flOpenProject = async function(base64, name, token = null){
   return true;
 };
 
+/* ================= language & settings ================= */
+const ENGLISH_LABELS = {
+  "新檔案": "New",
+  "匯入圖片": "Import",
+  "開啟專案": "Open",
+  "儲存所有分頁 (⌘S / Ctrl+S)": "Save all tabs (⌘S / Ctrl+S)",
+  "儲存專案": "Save",
+  "另存所有分頁 (⇧⌘S / Ctrl+Shift+S)": "Save all tabs as a new project (⇧⌘S / Ctrl+Shift+S)",
+  "另存新檔…": "Save As…",
+  "匯出": "Export",
+  "解析度": "Resolution",
+  "列印寬度 mm": "Print width (mm)",
+  "匯出列印寬度（mm；留空沿用畫布）": "Print width in millimeters. Leave blank to use the canvas width.",
+  "依原圖像素自動提高 ppi，保持列印尺寸；自動模式最多約 6400 萬像素": "Raise ppi to preserve source detail at the same print size, up to about 64 megapixels.",
+  "保留原圖細節（自動提高 ppi）": "Keep source detail (auto ppi)",
+  "JPEG 品質": "JPEG quality",
+  "透明背景（PNG／TIFF）": "Transparent (PNG/TIFF)",
+  "復原 (⌘Z)": "Undo (⌘Z)",
+  "復原": "Undo",
+  "重做 (⇧⌘Z)": "Redo (⇧⌘Z)",
+  "重做": "Redo",
+  "移至最前": "Bring to front",
+  "最前": "Front",
+  "上移一層": "Bring forward one layer",
+  "上移": "Up",
+  "下移一層": "Send backward one layer",
+  "下移": "Down",
+  "移至最後": "Send to back",
+  "最後": "Back",
+  "刪除": "Delete",
+  "說明 ?": "Help",
+  "選取 / 移動 (V)": "Select or move (V)",
+  "匯入圖片 (I)": "Import an image (I)",
+  "裁切圖片 (C)": "Crop image (C)",
+  "網格變形": "Mesh Warp",
+  "網格變形 (W)　拖曳錨點扭曲圖片或線稿": "Mesh Warp (W) · Drag pins to reshape an image or strokes",
+  "直線 (L)": "Line (L)",
+  "箭頭 (A)": "Arrow (A)",
+  "矩形 (R)": "Rectangle (R)",
+  "橢圓 (O)": "Ellipse (O)",
+  "曲線：逐點點擊，Enter 或連點兩下完成 (P)": "Curve (P) · Click to add points. Press Enter or double-click to finish.",
+  "手繪 (B)": "Pencil (B)",
+  "文字 (T)": "Text (T)",
+  "裁切": "Crop",
+  "套用 (Enter)": "Apply (Enter)",
+  "取消 (Esc)": "Cancel (Esc)",
+  "編輯文字，按 Command 或 Ctrl 加 Enter 完成，Esc 取消": "Edit text. Press Command+Enter or Ctrl+Enter to finish, or Esc to cancel.",
+  "網格變形 · 選取物件": "Mesh Warp · Pick an object",
+  "圖層": "Layers",
+  "Shift 多選圖層後建立群組 (⌘G / Ctrl+G)": "Shift-click layers, then group them (⌘G / Ctrl+G)",
+  "建立群組": "Group",
+  "解除群組 (⇧⌘G / Ctrl+Shift+G)": "Ungroup (⇧⌘G / Ctrl+Shift+G)",
+  "解除群組": "Ungroup",
+  "對齊": "Align",
+  "靠左": "Left",
+  "水平置中": "Center",
+  "靠右": "Right",
+  "靠上": "Top",
+  "垂直置中": "Middle",
+  "靠下": "Bottom",
+  "水平等距": "Space Across",
+  "垂直等距": "Space Down",
+  "拖曳時自動對齊": "Snap while dragging",
+  "圖片": "Image",
+  "裁切 (C)": "Crop (C)",
+  "回復原比例": "Reset Ratio",
+  "去除白底": "Remove White",
+  "選色去背": "Pick Color",
+  "拖曳錨點扭曲圖片 (W)": "Drag pins to reshape an image (W)",
+  "網格密度": "Grid size",
+  "拖曳錨點調整形狀。按住": "Drag pins to reshape. Hold",
+  "點選多個錨點，再一起拖曳。": "and click pins to drag them together.",
+  "／": "/",
+  "點一下新增錨點，雙擊錨點刪除。": "+ click to add a pin. Double-click a pin to remove it.",
+  "重設網格": "Reset Grid",
+  "取消": "Cancel",
+  "套用變形": "Apply Warp",
+  "去背設定": "Remove Background",
+  "目標色": "Target",
+  "用吸管在圖上點選要去除的顏色": "Click a color in the image to remove it",
+  "吸管": "Eyedropper",
+  "容差": "Tolerance",
+  "邊緣柔化": "Feather",
+  "縮邊": "Shrink",
+  "只去除外圍相連區域": "Only areas touching an edge",
+  "套用": "Apply",
+  "線條": "Stroke",
+  "顏色": "Color",
+  "線寬": "Width",
+  "樣式": "Style",
+  "實線": "Solid",
+  "虛線": "Dashed",
+  "點線": "Dotted",
+  "線段長": "Dash",
+  "間隔": "Gap",
+  "箭頭": "Arrowheads",
+  "起點": "Start",
+  "終點": "End",
+  "大小": "Size",
+  "節點": "Nodes",
+  "編輯節點": "Edit Nodes",
+  "曲線／折線": "Curve/Line",
+  "轉為路徑": "To Path",
+  "尖角／平滑": "Corner/Smooth",
+  "點線上任一處新增節點，拖動節點即可彎曲；連點兩下節點可刪除。": "Click a line to add a node. Drag to bend the line or double-click a node to remove it.",
+  "填色": "Fill",
+  "無填色": "No fill",
+  "圓角": "Corner Radius",
+  "也可直接拖曳矩形左上角的圓角控制點": "Or drag the round handle at the top left of the rectangle.",
+  "文字": "Text",
+  "編輯文字 ↵": "Edit Text ↵",
+  "字級": "Size",
+  "粗體": "Bold",
+  "斜體": "Italic",
+  "字體": "Font",
+  "黑體 Sans": "Sans Serif",
+  "襯線 Serif": "Serif",
+  "等寬 Mono": "Monospace",
+  "不透明度": "Opacity",
+  "位置與尺寸": "Position & Size",
+  "寬": "W",
+  "高": "H",
+  "旋轉": "Angle",
+  "開啟時，拖曳控制點或輸入寬高都會維持原始比例": "Keep the original proportions when dragging handles or entering dimensions",
+  "等比例縮放": "Lock aspect ratio",
+  "畫布": "Canvas",
+  "寬 px": "W (px)",
+  "高 px": "H (px)",
+  "列印尺寸": "Print size",
+  "背景色": "Color",
+  "透明": "Transparent",
+  "裁切畫布": "Crop Canvas",
+  "裁掉留白": "Trim Margins",
+  "拖入或貼上圖片即可開始排版。": "Drop or paste an image to start.",
+  "選取物件後，屬性會顯示在這裡。": "Select an object to see its properties here.",
+  "縮小": "Zoom out",
+  "放大": "Zoom in",
+  "縮放至適合視窗 (⌘0)": "Fit to window (⌘0)",
+  "適合視窗": "Fit",
+  "實際大小": "Actual size",
+  "自訂尺寸": "Custom size",
+  "畫布寬度 mm": "Canvas width in millimeters",
+  "畫布高度 mm": "Canvas height in millimeters",
+  "直橫互換": "Swap width and height",
+  "透明背景": "Transparent background",
+  "新增分頁會保留目前的畫布。儲存專案時會包含所有分頁。": "Your current canvas stays open. Saving the project includes all tabs.",
+  "建立": "Create",
+  "匯入圖層": "Import Layers",
+  "保留可編輯文字（字型可能不同）": "Keep text editable (fonts may differ)",
+  "合成單張圖": "Flatten",
+  "拆成圖層": "Split Layers",
+  "快速鍵與操作說明": "Shortcuts & Help",
+  "LazyFig 授權與原始碼": "LazyFig licenses and source code",
+  "可依下列授權條款修改與散布。本軟體不提供任何擔保。": "You may modify and distribute this software under the terms below. It comes with no warranty.",
+  "編輯器原始碼在 figure-editor.html。Mac 版可在 Finder 選擇「顯示套件內容」，開啟 Contents/Resources/LazyFig-source.zip。": "The editor source is in figure-editor.html. On Mac, right-click the app in Finder, choose Show Package Contents, then open Contents/Resources/LazyFig-source.zip.",
+  "關閉": "Close",
+  "匯出▼": "Export"
+};
+
+// Bind only the built-in UI once, before any project, layer or user text exists.
+// Keep the original nodes so listeners, icons and form values survive a switch.
+function bindInterface(){
+  const bindings = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for(let node; (node = walker.nextNode()); ){
+    if(node.parentElement.closest('script,style,pre,svg,#languageDlg,#helpDlg table')) continue;
+    const zh = node.data;
+    const key = zh.trim(), en = ENGLISH_LABELS[key];
+    if(typeof en === 'string') bindings.push(() => { node.data = tr(zh,zh.replace(key,en)); });
+  }
+  for(const el of document.querySelectorAll('[title],[aria-label],[placeholder]')){
+    for(const attr of ['title','aria-label','placeholder']){
+      const zh = el.getAttribute(attr), en = ENGLISH_LABELS[zh];
+      if(typeof en === 'string') bindings.push(() => el.setAttribute(attr,tr(zh,en)));
+    }
+  }
+  const table = $('helpDlg').querySelector('table');
+  const chinese = table.tBodies[0];
+  const english = $('englishHelp').content.querySelector('tbody');
+  return () => {
+    document.documentElement.lang = uiLanguage;
+    for(const update of bindings) update();
+    const body = tr(chinese,english);
+    if(table.tBodies[0] !== body) table.tBodies[0].replaceWith(body);
+    $('btnSettings').title = tr('設定','Settings') + (nativeBridge ? ' (⌘,)' : ' (⌘, / Ctrl+,)');
+    $('btnSettings').setAttribute('aria-label',tr('設定','Settings'));
+    if(nativeBridge && languageChosen) nativeBridge.postMessage({cmd:'language',language:uiLanguage});
+    window.dispatchEvent(new Event('lazyfig-languagechange'));
+  };
+}
+function showLanguageSettings(){
+  if(document.querySelector('dialog[open]')) return;
+  const dialog = $('languageDlg');
+  dialog.lang = uiLanguage;
+  $('languageTitle').textContent = languageChosen ? tr('設定','Settings') : 'Choose your language';
+  $('languagePrompt').textContent = languageChosen ? tr('介面語言','Interface language') : 'You can change this later in Settings.';
+  $('languageClose').hidden = !languageChosen;
+  $('languageClose').setAttribute('aria-label',tr('關閉','Close'));
+  for(const button of dialog.querySelectorAll('[data-language]')){
+    button.setAttribute('aria-pressed', String(button.dataset.language === languageChosen));
+  }
+  dialog.showModal();
+}
+$('btnSettings').addEventListener('click',showLanguageSettings);
+$('languageClose').addEventListener('click',() => $('languageDlg').close());
+$('languageDlg').addEventListener('cancel', e => { if(!languageChosen) e.preventDefault(); });
+$('languageDlg').addEventListener('click', e => {
+  const language = e.target.closest('[data-language]')?.dataset.language;
+  if(!validLanguage(language)) return;
+  const firstRun = !languageChosen;
+  languageChosen = uiLanguage = language;
+  try{ localStorage.setItem(LANGUAGE_KEY,language); }catch{} // Still usable with storage blocked.
+  $('languageDlg').close();
+  localizeInterface();
+  // Only the untouched launch canvas has a replaceable default name.
+  if(tabs.length === 1 && tabs[0].startup === snapshot() && !undoStack.length && !projectTarget && !hasChanges()){
+    tabs[0].name = untitled(1);
+    savedLayout = layoutKey();
+  }
+  if(cropState) showCropHint();
+  else $('hint').textContent = warpState ? warpHint() : nodeEdit ? nodeEditHint() :
+    editingTextId ? textEditHint() : bgState ? backgroundHint() : HINTS[tool] || '';
+  retranslatePreview();
+  syncPanel();
+  render();
+  updateProjectStatus();
+  if(firstRun) startSession();
+});
+
 /* ================= init ================= */
 paintIcons();
+const localizeInterface = bindInterface();
+localizeInterface();
 setTool('select');
 // Always launch a new canvas. Backups are loaded only by the explicit recovery
 // command, never during startup (including browser refreshes).
-tabs = [{id:'t'+(tabSeq++), name:'未命名 1', doc, view:{...view},
+tabs = [{id:'t'+(tabSeq++), name:untitled(1), doc, view:{...view},
   sel:[], undoStack:[], redoStack:[], autoSize:true, startup:snapshot()}];
 activeTab = 0;
 resetProject();
 syncPanel();
-requestAnimationFrame(() => {
-  fitView(); renderTabs();
-  lastSavedSession=JSON.stringify(autosaveSession());
-  autosaveReady=true;
-  if(window.launchQueue?.setConsumer) window.launchQueue.setConsumer(params => openProjectHandles(params.files || []));
-  if(nativeBridge) nativeBridge.postMessage({cmd:'ready'});
-});
+// Queue Finder and PWA file launches until the first-run choice is complete.
+function startSession(){
+  requestAnimationFrame(() => {
+    fitView(); renderTabs();
+    lastSavedSession=JSON.stringify(autosaveSession());
+    autosaveReady=true;
+    if(window.launchQueue?.setConsumer) window.launchQueue.setConsumer(params => openProjectHandles(params.files || []));
+    if(nativeBridge) nativeBridge.postMessage({cmd:'ready'});
+  });
+}
+if(languageChosen) startSession();
+else { fitView(); showLanguageSettings(); }
 </script>

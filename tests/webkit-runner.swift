@@ -24,6 +24,13 @@ final class Runner: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScr
         cfg.websiteDataStore = .nonPersistent()
         cfg.setURLSchemeHandler(TestScheme(), forURLScheme: "app")
         cfg.userContentController.add(self, name: "testResult")
+        // Legacy fixtures assert Chinese labels. Only the language suite starts
+        // with no preference, so it can test the first run and a real reload.
+        if URL(fileURLWithPath: args[3]).lastPathComponent != "language-regression.js" {
+            cfg.userContentController.addUserScript(WKUserScript(
+                source: "localStorage.setItem('lazyfig.language', 'zh-Hant');",
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1440, height: 900), configuration: cfg)
         web.navigationDelegate = self
         window = NSWindow(contentRect: web.frame, styleMask: [.titled], backing: .buffered, defer: false)

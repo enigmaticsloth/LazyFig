@@ -4,6 +4,17 @@ Extract `LazyFig-Preview.zip` and open `figure-editor.html` in desktop Chrome or
 Edge. You can edit offline immediately. This mode requires no installation or
 Python. Keep the folder together if you plan to install the app later.
 
+## Choose a language
+
+The first time you open LazyFig, choose **English** or **繁體中文** (Traditional
+Chinese). To switch later, click the gear next to Help and choose a language
+in **Settings** (設定). The interface changes immediately. Your text, filenames
+and layer names stay as you entered them.
+
+The browser remembers your choice separately for the HTML file and the
+installed preview. You may see the chooser again if you clear browser data
+or switch browsers.
+
 ## Open and save projects
 
 | Action | macOS | Windows |
@@ -37,8 +48,8 @@ The browser reads and writes your projects directly.
    `python3 serve.py` on macOS or `py -3 serve.py` on Windows.
 2. If the page opens in another browser, open
    [LazyFig on this computer](http://127.0.0.1:47831/) in Chrome or Edge.
-   Wait for the offline-ready message beside Help. Select the LazyFig install
-   button or use the browser's installation menu.
+   Choose your language and wait for **Ready offline** (離線就緒).
+   Select **Install LazyFig** (安裝 LazyFig) or use the browser's installation menu.
 3. Once installation and offline setup finish, press Ctrl+C in the launcher
    terminal. Open LazyFig from your applications list to work offline.
    If offline setup fails, keep the launcher running while you work.
@@ -70,8 +81,9 @@ python3 -B preview/smoke.py
 To use an existing Chromium executable, skip the browser installation and
 append `--executable /path/to/chromium` to the last command.
 
-The test extracts the ZIP into a temporary folder, exercises text editing and
-layer groups and mesh pins, checks installability, and reloads offline after stopping the
-server. It simulates file launches and picker choices, then writes and reads
+The test extracts the ZIP into a temporary folder and checks language selection
+and persistence for both launch modes. It exercises text editing, layer groups,
+mesh pins and installability, then reloads offline after stopping the server.
+It simulates file launches and picker choices, then writes and reads
 two projects in isolated browser storage. Before release, verify installation,
 file associations, and file permissions on both macOS and Windows.

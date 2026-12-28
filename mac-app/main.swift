@@ -13,6 +13,22 @@ let appScheme = "app"
 let appHost = "local"
 let slothType = UTType(exportedAs: "tw.johnnylin.figurelab.sloth", conformingTo: .png)
 
+private enum AppLanguage: String {
+    case english = "en"
+    case traditionalChinese = "zh-Hant"
+
+    static let preference = "lazyfig.language"
+
+    func callAsFunction(_ english: String, _ traditionalChinese: String) -> String {
+        self == .traditionalChinese ? traditionalChinese : english
+    }
+}
+
+private enum ProjectFileError: Error {
+    case changedOnDisk
+    case invalidFile
+}
+
 // Keep access to the user-chosen URL in AppKit. The page receives a session
 // token only. A stale token or a changed file must not replace another project.
 struct ProjectDestination {
@@ -32,8 +48,7 @@ struct ProjectDestination {
     func replace(with data: Data) throws -> ProjectDestination {
         let current = try ProjectDestination(URL(fileURLWithPath: url.path))
         guard modified != nil, current.modified == modified, current.size == size else {
-            throw NSError(domain: "FigureLab", code: 2, userInfo: [
-                NSLocalizedDescriptionKey: "原檔已在其他地方變更，請使用「另存新檔」以保留兩份內容。"])
+            throw ProjectFileError.changedOnDisk
         }
         try data.write(to: url, options: .atomic)
         return try ProjectDestination(URL(fileURLWithPath: url.path), token: token)
@@ -56,14 +71,16 @@ final class EditorView: WKWebView {
     }
 }
 
-final class PageSchemeHandler: NSObject, WKURLSchemeHandler {
+private final class PageSchemeHandler: NSObject, WKURLSchemeHandler {
+    var language: AppLanguage = .english
+
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else { return }
         let name = url.path == "" || url.path == "/" ? "/index.html" : url.path
         let file = Bundle.main.resourceURL!.appendingPathComponent(String(name.dropFirst()))
         guard let data = try? Data(contentsOf: file) else {
             task.didFailWithError(NSError(domain: "FigureLab", code: 404,
-                userInfo: [NSLocalizedDescriptionKey: "找不到 \(name)"]))
+                userInfo: [NSLocalizedDescriptionKey: language("Could not find \(name).", "找不到 \(name)")]))
             return
         }
         let mime = file.pathExtension == "html" ? "text/html" : "application/octet-stream"
@@ -87,12 +104,37 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
     private var project: ProjectDestination?
     private var writingProject = false
     private var checkingClose = false
+    private let defaults: UserDefaults?
+    private let pageHandler = PageSchemeHandler()
+    private var language: AppLanguage { pageHandler.language }
+
+    // The editor owns language selection. Mirror it for the native menus and
+    // loading errors that can appear before WebKit sends its first message.
+    init(defaults: UserDefaults? = .standard) {
+        self.defaults = defaults
+        super.init()
+    }
+
+    private func setLanguage(_ code: String) {
+        guard let next = AppLanguage(rawValue: code) else { return }
+        defaults?.set(next.rawValue, forKey: AppLanguage.preference)
+        guard next != language else { return }
+        pageHandler.language = next
+        buildMenu()
+    }
 
     // MARK: launch
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let cfg = WKWebViewConfiguration()
-        cfg.setURLSchemeHandler(PageSchemeHandler(), forURLScheme: appScheme)
+        if let code = defaults?.string(forKey: AppLanguage.preference),
+           let saved = AppLanguage(rawValue: code) {
+            pageHandler.language = saved
+            cfg.userContentController.addUserScript(WKUserScript(
+                source: "window.lazyFigPreferredLanguage = '\(saved.rawValue)';",
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        cfg.setURLSchemeHandler(pageHandler, forURLScheme: appScheme)
         cfg.userContentController.add(self, name: "figurelab")
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "figurelabFiles")
         cfg.websiteDataStore = .default()
@@ -163,11 +205,13 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
             if state as? String == "clean" { finish(true); return }
             if state as? String == "saving" { finish(false); return }
             let panel = NSAlert()
-            panel.messageText = "離開前要儲存專案嗎？"
-            panel.informativeText = "未儲存的變更會遺失。去背、變形與裁切預覽需先套用才會存入專案。"
-            panel.addButton(withTitle: "儲存")
-            panel.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
-            panel.addButton(withTitle: "不儲存")
+            panel.messageText = self.language("Save your project before quitting?", "離開前要儲存專案嗎？")
+            panel.informativeText = self.language(
+                "Unsaved changes will be lost. Apply any background removal, warp, or crop preview before saving to keep those edits.",
+                "未儲存的變更會遺失。去背、變形與裁切預覽需先套用才會存入專案。")
+            panel.addButton(withTitle: self.language("Save", "儲存"))
+            panel.addButton(withTitle: self.language("Cancel", "取消")).keyEquivalent = "\u{1b}"
+            panel.addButton(withTitle: self.language("Don’t Save", "不儲存"))
             panel.beginSheetModal(for: self.window) { response in
                 if response != .alertFirstButtonReturn { finish(response == .alertThirdButtonReturn); return }
                 self.web.callAsyncJavaScript("return await saveProject() && !hasChanges()",
@@ -202,8 +246,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
             do {
                 let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
                 guard values.isRegularFile == true, let size = values.fileSize, size <= 512 * 1024 * 1024 else {
-                    throw NSError(domain: "FigureLab", code: 1,
-                        userInfo: [NSLocalizedDescriptionKey: "請選擇不超過 512 MB 的 LazyFig 專案檔。"])
+                    throw ProjectFileError.invalidFile
                 }
                 let file = url.pathExtension.lowercased() == "sloth" ? try ProjectDestination(url) : nil
                 let data = try Data(contentsOf: url).base64EncodedString()
@@ -211,7 +254,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                     self.web.callAsyncJavaScript("return await window.flOpenProject(data, name, token)",
                         arguments: ["data": data, "name": url.lastPathComponent, "token": file?.token ?? ""],
                         in: nil, in: .page) { result in
-                        if case .failure(let error) = result { self.alert("無法開啟專案", error.localizedDescription) }
+                        if case .failure(let error) = result { self.showOpenError(error) }
                         else { self.project = file }
                         self.openingProject = false
                         self.openNextProject()
@@ -219,12 +262,19 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                 }
             } catch {
                 DispatchQueue.main.async {
-                    self.alert("無法開啟專案", error.localizedDescription)
+                    self.showOpenError(error)
                     self.openingProject = false
                     self.openNextProject()
                 }
             }
         }
+    }
+
+    private func showOpenError(_ error: Error) {
+        let message = error as? ProjectFileError == .invalidFile
+            ? language("Choose a LazyFig project of 512 MB or less.", "請選擇不超過 512 MB 的 LazyFig 專案檔。")
+            : error.localizedDescription
+        alert(language("Couldn’t open project", "無法開啟專案"), message)
     }
 
     // MARK: menu
@@ -260,123 +310,125 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(item("關於 LazyFig", #selector(about), ""))
+        appMenu.addItem(item(language("About LazyFig", "關於 LazyFig"), #selector(about), ""))
         appMenu.addItem(.separator())
-        appMenu.addItem(std("隱藏 LazyFig", #selector(NSApplication.hide(_:)), "h"))
-        appMenu.addItem(std("隱藏其他", #selector(NSApplication.hideOtherApplications(_:)),
+        appMenu.addItem(item(language("Settings…", "設定…"), #selector(cmdSettings), ","))
+        appMenu.addItem(.separator())
+        appMenu.addItem(std(language("Hide LazyFig", "隱藏 LazyFig"), #selector(NSApplication.hide(_:)), "h"))
+        appMenu.addItem(std(language("Hide Others", "隱藏其他"), #selector(NSApplication.hideOtherApplications(_:)),
                             "h", [.command, .option]))
-        appMenu.addItem(std("顯示全部", #selector(NSApplication.unhideAllApplications(_:)), ""))
+        appMenu.addItem(std(language("Show All", "顯示全部"), #selector(NSApplication.unhideAllApplications(_:)), ""))
         appMenu.addItem(.separator())
-        appMenu.addItem(std("結束 LazyFig", #selector(NSApplication.terminate(_:)), "q"))
+        appMenu.addItem(std(language("Quit LazyFig", "結束 LazyFig"), #selector(NSApplication.terminate(_:)), "q"))
         appItem.submenu = appMenu
         main.addItem(appItem)
 
         let fileItem = NSMenuItem()
-        let fileMenu = NSMenu(title: "檔案")
-        fileMenu.addItem(item("新檔案／新分頁…", #selector(cmdNew), "n"))
-        fileMenu.addItem(item("新分頁…", #selector(cmdNew), "t"))
-        fileMenu.addItem(item("匯入圖片／PSD／AI…", #selector(cmdImport), "i"))
+        let fileMenu = NSMenu(title: language("File", "檔案"))
+        fileMenu.addItem(item(language("New Document…", "新檔案／新分頁…"), #selector(cmdNew), "n"))
+        fileMenu.addItem(item(language("New Tab…", "新分頁…"), #selector(cmdNew), "t"))
+        fileMenu.addItem(item(language("Import Image, PSD, or AI…", "匯入圖片／PSD／AI…"), #selector(cmdImport), "i"))
         fileMenu.addItem(.separator())
-        fileMenu.addItem(item("開啟專案…", #selector(cmdOpen), "o"))
-        fileMenu.addItem(item("儲存專案", #selector(cmdSave), "s"))
-        fileMenu.addItem(item("另存新檔…", #selector(cmdSaveAs), "s", [.command, .shift]))
+        fileMenu.addItem(item(language("Open Project…", "開啟專案…"), #selector(cmdOpen), "o"))
+        fileMenu.addItem(item(language("Save Project", "儲存專案"), #selector(cmdSave), "s"))
+        fileMenu.addItem(item(language("Save As…", "另存新檔…"), #selector(cmdSaveAs), "s", [.command, .shift]))
         fileMenu.addItem(.separator())
-        fileMenu.addItem(item("匯出 PNG…", #selector(cmdPNG), "e"))
-        fileMenu.addItem(item("匯出 JPEG…", #selector(cmdJPG), "e", [.command, .option]))
-        fileMenu.addItem(item("匯出 TIFF…", #selector(cmdTIF), "e", [.command, .control]))
-        fileMenu.addItem(item("匯出 SVG…", #selector(cmdSVG), "e", [.command, .shift]))
-        fileMenu.addItem(item("匯出 PDF…", #selector(cmdPDF), "p", [.command, .shift]))
+        fileMenu.addItem(item(language("Export PNG…", "匯出 PNG…"), #selector(cmdPNG), "e"))
+        fileMenu.addItem(item(language("Export JPEG…", "匯出 JPEG…"), #selector(cmdJPG), "e", [.command, .option]))
+        fileMenu.addItem(item(language("Export TIFF…", "匯出 TIFF…"), #selector(cmdTIF), "e", [.command, .control]))
+        fileMenu.addItem(item(language("Export SVG…", "匯出 SVG…"), #selector(cmdSVG), "e", [.command, .shift]))
+        fileMenu.addItem(item(language("Export PDF…", "匯出 PDF…"), #selector(cmdPDF), "p", [.command, .shift]))
         fileMenu.addItem(.separator())
-        fileMenu.addItem(item("關閉分頁", #selector(cmdCloseTab), "w"))
-        fileMenu.addItem(std("關閉視窗", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]))
+        fileMenu.addItem(item(language("Close Tab", "關閉分頁"), #selector(cmdCloseTab), "w"))
+        fileMenu.addItem(std(language("Close Window", "關閉視窗"), #selector(NSWindow.performClose(_:)), "w", [.command, .shift]))
         fileItem.submenu = fileMenu
         main.addItem(fileItem)
 
         let editItem = NSMenuItem()
-        let editMenu = NSMenu(title: "編輯")
-        editMenu.addItem(item("復原", #selector(cmdUndo), "z"))
-        editMenu.addItem(item("重做", #selector(cmdRedo), "z", [.command, .shift]))
+        let editMenu = NSMenu(title: language("Edit", "編輯"))
+        editMenu.addItem(item(language("Undo", "復原"), #selector(cmdUndo), "z"))
+        editMenu.addItem(item(language("Redo", "重做"), #selector(cmdRedo), "z", [.command, .shift]))
         editMenu.addItem(.separator())
-        editMenu.addItem(item("剪下", #selector(cmdCut), "x"))
-        editMenu.addItem(item("複製", #selector(cmdCopy), "c"))
-        editMenu.addItem(item("貼上", #selector(cmdPaste), "v"))
-        editMenu.addItem(item("再製", #selector(cmdDuplicate), "d"))
-        editMenu.addItem(item("刪除　⌫", #selector(cmdDelete), ""))
+        editMenu.addItem(item(language("Cut", "剪下"), #selector(cmdCut), "x"))
+        editMenu.addItem(item(language("Copy", "複製"), #selector(cmdCopy), "c"))
+        editMenu.addItem(item(language("Paste", "貼上"), #selector(cmdPaste), "v"))
+        editMenu.addItem(item(language("Duplicate", "再製"), #selector(cmdDuplicate), "d"))
+        editMenu.addItem(item(language("Delete　⌫", "刪除　⌫"), #selector(cmdDelete), ""))
         editMenu.addItem(.separator())
-        editMenu.addItem(item("全選", #selector(cmdSelectAll), "a"))
-        editMenu.addItem(item("取消選取／結束編輯　esc", #selector(cmdCancel), ""))
+        editMenu.addItem(item(language("Select All", "全選"), #selector(cmdSelectAll), "a"))
+        editMenu.addItem(item(language("Deselect or End Editing　Esc", "取消選取／結束編輯　esc"), #selector(cmdCancel), ""))
         editMenu.addItem(.separator())
-        editMenu.addItem(item("編輯節點", #selector(cmdNodes), "n", [.command, .shift]))
-        editMenu.addItem(item("網格變形", #selector(cmdWarp), "d", [.command, .shift]))
-        editMenu.addItem(item("裁切", #selector(cmdCropCanvas), "c", [.command, .option]))
-        editMenu.addItem(item("裁掉留白", #selector(cmdTrim), "c", [.command, .option, .shift]))
+        editMenu.addItem(item(language("Edit Nodes", "編輯節點"), #selector(cmdNodes), "n", [.command, .shift]))
+        editMenu.addItem(item(language("Mesh Warp", "網格變形"), #selector(cmdWarp), "d", [.command, .shift]))
+        editMenu.addItem(item(language("Crop", "裁切"), #selector(cmdCropCanvas), "c", [.command, .option]))
+        editMenu.addItem(item(language("Trim Whitespace", "裁掉留白"), #selector(cmdTrim), "c", [.command, .option, .shift]))
         editItem.submenu = editMenu
         main.addItem(editItem)
 
         let arrItem = NSMenuItem()
-        let arrMenu = NSMenu(title: "排列")
-        arrMenu.addItem(item("群組", #selector(cmdGroup), "g"))
-        arrMenu.addItem(item("解除群組", #selector(cmdUngroup), "g", [.command, .shift]))
+        let arrMenu = NSMenu(title: language("Arrange", "排列"))
+        arrMenu.addItem(item(language("Group", "群組"), #selector(cmdGroup), "g"))
+        arrMenu.addItem(item(language("Ungroup", "解除群組"), #selector(cmdUngroup), "g", [.command, .shift]))
         arrMenu.addItem(.separator())
-        arrMenu.addItem(item("移至最前", #selector(cmdFront), "]", [.command, .shift]))
-        arrMenu.addItem(item("上移一層", #selector(cmdUp), "]"))
-        arrMenu.addItem(item("下移一層", #selector(cmdDown), "["))
-        arrMenu.addItem(item("移至最後", #selector(cmdBack), "[", [.command, .shift]))
+        arrMenu.addItem(item(language("Bring to Front", "移至最前"), #selector(cmdFront), "]", [.command, .shift]))
+        arrMenu.addItem(item(language("Bring Forward", "上移一層"), #selector(cmdUp), "]"))
+        arrMenu.addItem(item(language("Send Backward", "下移一層"), #selector(cmdDown), "["))
+        arrMenu.addItem(item(language("Send to Back", "移至最後"), #selector(cmdBack), "[", [.command, .shift]))
         arrMenu.addItem(.separator())
         let ctlCmd: NSEvent.ModifierFlags = [.command, .control]
-        arrMenu.addItem(item("靠左對齊", #selector(cmdAlignL), "l", ctlCmd))
-        arrMenu.addItem(item("水平置中", #selector(cmdAlignCX), "h", ctlCmd))
-        arrMenu.addItem(item("靠右對齊", #selector(cmdAlignR), "r", ctlCmd))
-        arrMenu.addItem(item("靠上對齊", #selector(cmdAlignT), "t", ctlCmd))
-        arrMenu.addItem(item("垂直置中", #selector(cmdAlignCY), "m", ctlCmd))
-        arrMenu.addItem(item("靠下對齊", #selector(cmdAlignB), "b", ctlCmd))
+        arrMenu.addItem(item(language("Align Left", "靠左對齊"), #selector(cmdAlignL), "l", ctlCmd))
+        arrMenu.addItem(item(language("Center Horizontally", "水平置中"), #selector(cmdAlignCX), "h", ctlCmd))
+        arrMenu.addItem(item(language("Align Right", "靠右對齊"), #selector(cmdAlignR), "r", ctlCmd))
+        arrMenu.addItem(item(language("Align Top", "靠上對齊"), #selector(cmdAlignT), "t", ctlCmd))
+        arrMenu.addItem(item(language("Center Vertically", "垂直置中"), #selector(cmdAlignCY), "m", ctlCmd))
+        arrMenu.addItem(item(language("Align Bottom", "靠下對齊"), #selector(cmdAlignB), "b", ctlCmd))
         arrItem.submenu = arrMenu
         main.addItem(arrItem)
 
         let toolItemRoot = NSMenuItem()
-        let toolMenu = NSMenu(title: "工具")
-        toolMenu.addItem(toolItem("選取", "v", #selector(toolSelect)))
-        toolMenu.addItem(toolItem("直線", "l", #selector(toolLine)))
-        toolMenu.addItem(toolItem("箭頭", "a", #selector(toolArrow)))
-        toolMenu.addItem(toolItem("矩形", "r", #selector(toolRect)))
-        toolMenu.addItem(toolItem("橢圓", "o", #selector(toolEllipse)))
-        toolMenu.addItem(toolItem("曲線", "p", #selector(toolCurve)))
-        toolMenu.addItem(toolItem("手繪", "b", #selector(toolPencil)))
-        toolMenu.addItem(toolItem("文字", "t", #selector(toolText)))
+        let toolMenu = NSMenu(title: language("Tools", "工具"))
+        toolMenu.addItem(toolItem(language("Select", "選取"), "v", #selector(toolSelect)))
+        toolMenu.addItem(toolItem(language("Line", "直線"), "l", #selector(toolLine)))
+        toolMenu.addItem(toolItem(language("Arrow", "箭頭"), "a", #selector(toolArrow)))
+        toolMenu.addItem(toolItem(language("Rectangle", "矩形"), "r", #selector(toolRect)))
+        toolMenu.addItem(toolItem(language("Ellipse", "橢圓"), "o", #selector(toolEllipse)))
+        toolMenu.addItem(toolItem(language("Curve", "曲線"), "p", #selector(toolCurve)))
+        toolMenu.addItem(toolItem(language("Freehand", "手繪"), "b", #selector(toolPencil)))
+        toolMenu.addItem(toolItem(language("Text", "文字"), "t", #selector(toolText)))
         toolItemRoot.submenu = toolMenu
         main.addItem(toolItemRoot)
 
         let viewItem = NSMenuItem()
-        let viewMenu = NSMenu(title: "檢視")
-        viewMenu.addItem(item("放大", #selector(cmdZoomIn), "+"))
+        let viewMenu = NSMenu(title: language("View", "檢視"))
+        viewMenu.addItem(item(language("Zoom In", "放大"), #selector(cmdZoomIn), "+"))
         // ⌘= types "=", ⌘⇧= types "+"; accept both without showing two rows.
-        let zoomAlt = item("放大", #selector(cmdZoomIn), "=")
+        let zoomAlt = item(language("Zoom In", "放大"), #selector(cmdZoomIn), "=")
         zoomAlt.isHidden = true
         viewMenu.addItem(zoomAlt)
-        viewMenu.addItem(item("縮小", #selector(cmdZoomOut), "-"))
-        viewMenu.addItem(item("實際大小", #selector(cmdZoom100), "1"))
-        viewMenu.addItem(item("適合視窗", #selector(cmdFit), "0"))
+        viewMenu.addItem(item(language("Zoom Out", "縮小"), #selector(cmdZoomOut), "-"))
+        viewMenu.addItem(item(language("Actual Size", "實際大小"), #selector(cmdZoom100), "1"))
+        viewMenu.addItem(item(language("Fit to Window", "適合視窗"), #selector(cmdFit), "0"))
         viewItem.submenu = viewMenu
         main.addItem(viewItem)
 
         let winItem = NSMenuItem()
-        let winMenu = NSMenu(title: "視窗")
-        winMenu.addItem(item("下一個分頁", #selector(cmdNextTab), "\t", [.control]))
-        winMenu.addItem(item("上一個分頁", #selector(cmdPrevTab), "\t", [.control, .shift]))
+        let winMenu = NSMenu(title: language("Window", "視窗"))
+        winMenu.addItem(item(language("Next Tab", "下一個分頁"), #selector(cmdNextTab), "\t", [.control]))
+        winMenu.addItem(item(language("Previous Tab", "上一個分頁"), #selector(cmdPrevTab), "\t", [.control, .shift]))
         winMenu.addItem(.separator())
-        winMenu.addItem(std("最小化", #selector(NSWindow.performMiniaturize(_:)), "m"))
-        winMenu.addItem(std("縮放", #selector(NSWindow.performZoom(_:)), ""))
+        winMenu.addItem(std(language("Minimize", "最小化"), #selector(NSWindow.performMiniaturize(_:)), "m"))
+        winMenu.addItem(std(language("Zoom", "縮放"), #selector(NSWindow.performZoom(_:)), ""))
         // macOS supplies its own full-screen item (Fn+F) once one is present here.
-        winMenu.addItem(std("進入全螢幕", #selector(NSWindow.toggleFullScreen(_:)),
+        winMenu.addItem(std(language("Enter Full Screen", "進入全螢幕"), #selector(NSWindow.toggleFullScreen(_:)),
                             "f", [.command, .control]))
         winMenu.addItem(.separator())
-        winMenu.addItem(std("全部移至最前", #selector(NSApplication.arrangeInFront(_:)), ""))
+        winMenu.addItem(std(language("Bring All to Front", "全部移至最前"), #selector(NSApplication.arrangeInFront(_:)), ""))
         winItem.submenu = winMenu
         main.addItem(winItem)
 
         let helpItem = NSMenuItem()
-        let helpMenu = NSMenu(title: "說明")
-        helpMenu.addItem(item("快速鍵與操作說明", #selector(cmdHelp), "/", [.command, .shift]))
+        let helpMenu = NSMenu(title: language("Help", "說明"))
+        helpMenu.addItem(item(language("Keyboard Shortcuts and Help", "快速鍵與操作說明"), #selector(cmdHelp), "/", [.command, .shift]))
         helpItem.submenu = helpMenu
         main.addItem(helpItem)
 
@@ -389,6 +441,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
     private func js(_ code: String) { web.evaluateJavaScript(code, completionHandler: nil) }
     private func send(_ cmd: String) { js("window.flCommand && flCommand('\(cmd)')") }
 
+    @objc func cmdSettings() { send("settings") }
     @objc func cmdNew() { send("new") }
     @objc func cmdImport() { send("import") }
     @objc func cmdOpen() { send("open") }
@@ -441,7 +494,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
     @objc func about() {
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "LazyFig",
-            .init(rawValue: "Copyright"): "© 2026 LazyFig contributors · AGPL-3.0-only\n授權與原始碼資訊請見「說明」。"
+            .init(rawValue: "Copyright"): "© 2026 LazyFig contributors · AGPL-3.0-only\n" +
+                language("See Help for the license and source code.", "授權與原始碼資訊請見「說明」。")
         ])
     }
 
@@ -501,7 +555,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
               let body = message.body as? [String: Any], body["cmd"] as? String == "saveProject",
               let b64 = body["data"] as? String, let token = body["token"] as? String,
               !openingProject, !writingProject else {
-            reply(nil, "正在處理其他檔案，請稍後再試。")
+            reply(nil, language("LazyFig is processing another file. Try again shortly.", "正在處理其他檔案，請稍後再試。"))
             return
         }
         writingProject = true
@@ -518,7 +572,9 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
         let write: (URL, ProjectDestination?) -> Void = { url, original in
             DispatchQueue.global(qos: .userInitiated).async {
                 guard let data = Data(base64Encoded: b64), !data.isEmpty else {
-                    DispatchQueue.main.async { finish(nil, "專案資料不完整。") }
+                    DispatchQueue.main.async {
+                        finish(nil, self.language("The project data is incomplete.", "專案資料不完整。"))
+                    }
                     return
                 }
                 do {
@@ -531,19 +587,29 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                     }
                     DispatchQueue.main.async { finish(file, nil) }
                 } catch {
-                    DispatchQueue.main.async { finish(nil, error.localizedDescription + "\n請嘗試「另存新檔」。") }
+                    DispatchQueue.main.async {
+                        if error as? ProjectFileError == .changedOnDisk {
+                            finish(nil, self.language("The original file changed on disk. Use Save As to keep both versions.",
+                                                      "原檔已在其他地方變更，請使用「另存新檔」以保留兩份內容。"))
+                        } else {
+                            finish(nil, error.localizedDescription + self.language("\nTry Save As.", "\n請嘗試「另存新檔」。"))
+                        }
+                    }
                 }
             }
         }
         if !token.isEmpty {
             guard let original = project, original.token == token else {
-                finish(nil, "原專案已關閉，請使用「另存新檔」。")
+                finish(nil, language("The original project is closed. Use Save As.", "原專案已關閉，請使用「另存新檔」。"))
                 return
             }
             write(original.url, original)
             return
         }
         let panel = NSSavePanel()
+        panel.title = language("Save Project", "儲存專案")
+        panel.nameFieldLabel = language("Save As", "另存新檔")
+        panel.prompt = language("Save", "儲存")
         panel.nameFieldStringValue = body["name"] as? String ?? "LazyFig.sloth"
         panel.allowedContentTypes = [slothType]
         panel.canCreateDirectories = true
@@ -557,10 +623,16 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == appScheme,
               let body = message.body as? [String: Any],
               let cmd = body["cmd"] as? String else { return }
+        if cmd == "language" {
+            if let code = body["language"] as? String { setLanguage(code) }
+            return
+        }
         if cmd == "ready" { pageReady = true; openNextProject(); return }
         if cmd == "closeWindow" { window.performClose(nil); return }
         if cmd == "openProject" {
             let panel = NSOpenPanel()
+            panel.title = language("Open Project", "開啟專案")
+            panel.prompt = language("Open", "開啟")
             panel.allowedContentTypes = [slothType, .png, .json]
             panel.beginSheetModal(for: window) { response in
                 guard response == .OK, let url = panel.url else { return }
@@ -574,6 +646,9 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
             let b64 = body["data"] as? String ?? ""
             guard let data = Data(base64Encoded: b64) else { return }
             let panel = NSSavePanel()
+            panel.title = language("Export", "匯出")
+            panel.nameFieldLabel = language("Export As", "匯出為")
+            panel.prompt = language("Export", "匯出")
             panel.nameFieldStringValue = name
             panel.canCreateDirectories = true
             if let ext = name.split(separator: ".").last,
@@ -583,7 +658,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
             panel.beginSheetModal(for: window) { resp in
                 guard resp == .OK, let url = panel.url else { return }
                 do { try data.write(to: url, options: .atomic) }
-                catch { self.alert("儲存失敗", error.localizedDescription) }
+                catch { self.alert(self.language("Export failed", "匯出失敗"), error.localizedDescription) }
             }
         }
     }
@@ -592,7 +667,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
         let a = NSAlert()
         a.messageText = title
         a.informativeText = info
-        a.addButton(withTitle: "好")
+        a.addButton(withTitle: language("OK", "好"))
         a.beginSheetModal(for: window, completionHandler: nil)
     }
 
@@ -602,7 +677,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         let a = NSAlert()
         a.messageText = message
-        a.addButton(withTitle: "好")
+        a.addButton(withTitle: language("OK", "好"))
         a.beginSheetModal(for: window) { _ in completionHandler() }
     }
 
@@ -610,8 +685,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let a = NSAlert()
         a.messageText = message
-        a.addButton(withTitle: "好")
-        a.addButton(withTitle: "取消")
+        a.addButton(withTitle: language("OK", "好"))
+        a.addButton(withTitle: language("Cancel", "取消"))
         a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn) }
     }
 
@@ -619,6 +694,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                  initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping ([URL]?) -> Void) {
         let panel = NSOpenPanel()
+        panel.title = language("Import Files", "匯入檔案")
+        panel.prompt = language("Import", "匯入")
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.canChooseDirectories = false
         panel.canChooseFiles = true

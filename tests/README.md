@@ -9,7 +9,7 @@ your normal autosave untouched.
 For the cross-platform ZIP, see the [Chromium smoke test](../preview/README.md#build-and-test-the-zip-from-source).
 It runs independently of the Mac tests.
 
-## Run the eight WebKit suites
+## Run the ten WebKit suites
 
 Compile the runner and create the output directory.
 
@@ -23,7 +23,7 @@ tells the runner to skip loading an external project.
 
 ```sh
 (
-  for suite in project workspace render paper layer-import psd-text preview group-order
+  for suite in language project workspace render paper layer-import psd-text preview group-order vector-warp
   do
     /tmp/lazyfig-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/$suite-regression.js" "$PWD/artifacts" || exit 1
   done
@@ -36,6 +36,7 @@ inside the loop and replace `$suite` with a name from the table.
 
 | Suite | What it checks |
 | --- | --- |
+| `language` | First launch, settings, persistence, bilingual controls and help, and preservation of edits and undo history |
 | `project` | Opening and saving multiple tabs, original images, hidden layers, legacy JSON and `.figurelab.png` files, snapshot consistency, corruption handling, uncompressed storage, drops, Finder opens, and recovery after reload |
 | `workspace` | Save destinations, cancellation, external changes, shortcuts, edits during a save, undo, and merged projects |
 | `render` | Rotation, opacity, lines, arrows, paths, text, stacking, transparency, and imports over 5,000 pixels |
@@ -44,6 +45,7 @@ inside the loop and replace `$suite` with a name from the table.
 | `psd-text` | Editable and unsupported text styles in generated PSD and PSB files |
 | `preview` | Canceling background removal and warp previews, ignoring stale updates, and matching reference masks |
 | `group-order` | Group membership, stacking, visibility, duplication, alignment, distribution, undo, and reopening |
+| `vector-warp` | Mesh Warp on individual lines and grouped paths, canvas and layer selection, mixed groups, hidden members, preview cancellation, SVG paths, undo, and reopening |
 
 The `project` suite writes `artifacts/editable-project.sloth`. After macOS
 registers LazyFig, select that file in Finder and press Space to check its
@@ -56,8 +58,9 @@ swiftc -module-cache-path /tmp/lazyfig-swift-cache -D NATIVE_SAVE_TEST mac-app/m
 /tmp/lazyfig-native-save "$PWD/figure-editor.html"
 ```
 
-This test opens a temporary `.sloth` through the app's file-open delegate and
-sends Command+Shift+S and Command+S through the AppKit menu. It intercepts
+This test opens a temporary `.sloth` through the app's file-open delegate,
+uses Command+, to change the menu language in both directions, and sends
+Command+Shift+S and Command+S through the AppKit menu. It intercepts
 Save As before the native picker opens, saves twice to disk, reads back the
 second edit, and checks that an external change blocks the next write.
 
