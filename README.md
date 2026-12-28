@@ -13,13 +13,32 @@ labels, and arrows on one canvas. The sloth works offline. It has no billing dep
 
 [Quick start](#quick-start) · [Import guide](#import-guide) · [Print and export](#print-and-export) · [Build and test](#build-and-test) · [License](#license)
 
+## Tidal Drift
+
+Watch a jellyfish take shape in 196 strokes. Group the strokes, pull a few
+mesh pins, and the tentacles drift together. Every path stays editable.
+
+<a href="https://raw.githubusercontent.com/enigmaticsloth/LazyFig/main/demo/LazyFig-Tidal-Drift-EN.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="demo/Tidal-Drift-EN-cover.jpg">
+    <img src="demo/Tidal-Drift-EN.webp" alt="English demo showing how to draw a jellyfish in LazyFig, group the strokes, and bend them with Mesh Warp" width="960">
+  </picture>
+</a>
+
+**[Watch the English demo with sound](https://raw.githubusercontent.com/enigmaticsloth/LazyFig/main/demo/LazyFig-Tidal-Drift-EN.mp4)** (36 seconds, 1080p)
+· [Download the editable project](https://raw.githubusercontent.com/enigmaticsloth/LazyFig/main/demo/Tidal-Drift-EN.sloth)
+· [Explore the artwork](demo/)
+
 ## Quick start
 
 Download a copy of this repository, extract it, and open
 [`figure-editor.html`](figure-editor.html) in desktop Chrome or Edge.
 The editor runs locally without an account, a server, or an internet connection.
-The current interface is in Traditional Chinese. The shortcuts below work
-regardless of the interface language.
+
+On first launch, choose **English** or **Traditional Chinese**. To switch later,
+open **Settings** with the gear in the top right. The Mac app also has
+**LazyFig → Settings…** (Command+,). The editor remembers your choice locally.
+Switching languages leaves your projects, layer names and undo history intact.
 
 1. **Choose the page first.** Use the first button next to the sloth to pick
    A4, A3, a journal column width, or custom dimensions in millimeters. Choose
@@ -43,6 +62,7 @@ For TIFF input or native Mac menus and file dialogs, use the [Mac build](#build-
 
 | Action | macOS | Windows |
 | --- | --- | --- |
+| Settings | Command+, | Ctrl+, |
 | Open a project | Command+O | Ctrl+O |
 | Save to the current file | Command+S | Ctrl+S |
 | Save As | Command+Shift+S | Ctrl+Shift+S |
@@ -88,23 +108,31 @@ stays graphical. Check substituted fonts, spacing, and line breaks before
 publication. For complex typography, turn off editable text during import to
 preserve its appearance.
 
-### Warp an image with pins
+### Warp lines, paths, and images with pins
 
-Press **W** or choose the curved grid below Crop on the left toolbar. With
-one image selected, the grid appears immediately. Otherwise, click the image
-on the canvas or in Layers. You can target a single image inside a group.
+Select a line, path, image, or group, then press **W** or choose **Mesh Warp**
+below Crop on the left toolbar. You can also start with nothing selected and
+pick a target on the canvas or in Layers.
+
+To bend several strokes together, group them and select the folder in Layers.
+Clicking a grouped line or path also targets the group's visible lines and
+paths. Hidden layers, labels, images, and other shapes stay in place. To warp
+only an image in the same group, click that image directly.
 
 - Option-click on macOS or Alt-click on Windows to add a pin.
 - Shift-click pins to select several, then drag one to move them together.
   The other pins hold their positions.
 - Double-click a pin to remove it. Press Enter to apply or Esc to cancel.
 
-For a hand-drawn line, double-click it with the selection tool to edit the
-path's nodes instead.
+**Lines and paths stay editable.** Applying a bend turns a straight line into
+a path with editable nodes. Each stroke keeps its layer, name, style, and
+arrowheads. Double-click a path with the selection tool to adjust individual
+nodes. SVG export keeps the paths as vectors.
 
-**Keep a copy before applying mesh warp.** Applying a deformation bakes it
-into a working image with a maximum long edge of 1,800 pixels. Undo can
-revert the edit. Saved projects do not retain editable pins.
+**For images, keep a copy of the original.** Applying an image warp uses a
+working copy with a maximum long edge of 1,800 pixels. This limit applies
+only to images. A single Undo reverses the entire warp, including a group
+edit. Saved projects keep the result without the mesh pins.
 
 ## Save, recover, and share
 

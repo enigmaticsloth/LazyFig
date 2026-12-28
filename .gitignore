@@ -4,5 +4,9 @@ mac-app/icon.iconset/
 mac-app/.bin-*
 artifacts/
 
+# Local demo packages and the Traditional Chinese recording
+/demo/*.zip
+/demo/zh-Hant/
+
 # macOS
 .DS_Store
