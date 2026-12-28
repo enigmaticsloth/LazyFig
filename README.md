@@ -1,6 +1,6 @@
 # LazyFig
 
-<img src="docs/lazyfig.png" width="268" alt="LazyFig's sleepy sloth and caramel wordmark">
+<img src="https://cdn.jsdelivr.net/gh/enigmaticsloth/LazyFig@638515dce60196f8b1eaa8987dbf65fdff5fc807/docs/lazyfig.png" width="268" height="88" alt="LazyFig's sleepy sloth and caramel wordmark">
 
 **An offline editor for assembling scientific figures on macOS and Windows.**
 
@@ -29,8 +29,8 @@ mesh pins, and the tentacles drift together. Every path stays editable.
 
 <a href="https://raw.githubusercontent.com/enigmaticsloth/LazyFig/main/demo/LazyFig-Tidal-Drift-EN.mp4">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="demo/Tidal-Drift-EN-cover.jpg">
-    <img src="demo/Tidal-Drift-EN.webp" alt="English demo showing how to draw a jellyfish in LazyFig, group the strokes, and bend them with Mesh Warp" width="960">
+    <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="https://cdn.jsdelivr.net/gh/enigmaticsloth/LazyFig@638515dce60196f8b1eaa8987dbf65fdff5fc807/demo/Tidal-Drift-EN.webp">
+    <img src="https://cdn.jsdelivr.net/gh/enigmaticsloth/LazyFig@638515dce60196f8b1eaa8987dbf65fdff5fc807/demo/Tidal-Drift-EN-cover.jpg" alt="English demo showing how to draw a jellyfish in LazyFig, group the strokes, and bend them with Mesh Warp">
   </picture>
 </a>
 
