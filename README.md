@@ -11,6 +11,15 @@ If you've ever paid for a hundred features you'll never use and still had to
 look up how to draw an arrow, welcome. LazyFig puts your plots, micrographs,
 labels, and arrows on one canvas. The sloth works offline. It has no billing department.
 
+## Cite LazyFig
+
+If you use LazyFig to prepare figures for a paper, thesis, or poster,
+**please cite LazyFig**. Your citation helps other researchers find the tool.
+
+> [enigmaticsloth](https://github.com/enigmaticsloth). (2026). *LazyFig* [Computer software]. GitHub. <https://github.com/enigmaticsloth/LazyFig>
+
+If LazyFig saved you time (or a subscription), [give it a ⭐ on GitHub](https://github.com/enigmaticsloth/LazyFig).
+
 [Quick start](#quick-start) · [Import guide](#import-guide) · [Print and export](#print-and-export) · [Build and test](#build-and-test) · [License](#license)
 
 ## Tidal Drift
