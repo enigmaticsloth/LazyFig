@@ -1,11 +1,12 @@
 #!/bin/bash
-# Builds FigureLab.app from main.swift plus the editor HTML.
+# SPDX-License-Identifier: AGPL-3.0-only
+# Builds LazyFig.app from main.swift plus the editor HTML.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HTML="$HERE/../figure-editor.html"
-OUT="${1:-$HERE/../FigureLab.app}"
-NAME="FigureLab"
+OUT="${1:-$HERE/../LazyFig.app}"
+NAME="LazyFig"
 
 [ -f "$HTML" ] || { echo "找不到 $HTML"; exit 1; }
 
@@ -44,6 +45,17 @@ echo "==> 複製編輯器"
 cp "$HTML" "$OUT/Contents/Resources/index.html"
 
 cp "$HERE/Info.plist" "$OUT/Contents/Info.plist"
+
+# Ship the exact editable sources and build inputs with this binary.
+RES="$OUT/Contents/Resources"
+mkdir -p "$RES/LICENSES"
+cp "$HERE/../LICENSE" "$HERE/../THIRD_PARTY_NOTICES.md" "$RES/"
+cp "$HERE/../LICENSES/Apache-2.0.txt" "$RES/LICENSES/"
+(
+  cd "$HERE/.."
+  /usr/bin/zip -q -X - figure-editor.html LICENSE THIRD_PARTY_NOTICES.md LICENSES/Apache-2.0.txt \
+    mac-app/main.swift mac-app/Info.plist mac-app/build.sh mac-app/icon.html mac-app/icon-1024.png
+) > "$RES/LazyFig-source.zip"
 
 echo "==> 簽章 (ad-hoc)"
 codesign --force --deep --sign - "$OUT" 2>/dev/null || echo "    (簽章略過)"

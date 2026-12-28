@@ -180,6 +180,91 @@ def check_layer_groups(page):
     assert not group.count() and page.evaluate(order) == ['A', 'B', 'Base']
 
 
+def check_mesh_warp(page):
+    page.set_default_timeout(4000)
+    page.wait_for_function('autosaveReady')
+    # Two grouped images share a real PNG. Warping one must leave the other intact.
+    page.evaluate("""async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 200; canvas.height = 140;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#2166aa'; ctx.fillRect(0, 0, 200, 140);
+        ctx.fillStyle = '#ffdd44'; ctx.fillRect(68, 72, 24, 24);
+        assets.meshSource = canvas.toDataURL('image/png');
+        await loadAsset('meshSource');
+        Object.assign(doc, {w:480, h:200});
+        for (const [i, id] of ['Target', 'Partner'].entries()) {
+            doc.shapes.push({id, name:id, group:'pair', type:'image', asset:'meshSource',
+                x:20+i*240, y:30, w:200, h:140, rot:0, opacity:1});
+        }
+        fitView(); syncPanel();
+    }""")
+    initial = page.evaluate('[snapshot(), undoStack.length]')
+    image = page.locator('#layer-shapes g[data-id="Target"] image')
+    panel = page.locator('#sec-warp')
+    pins = page.locator('[data-warp]')
+    tool = page.locator('#toolWarp')
+    assert tool.is_visible() and page.evaluate('sel.length === 0')
+    tool.click()
+    assert not pins.count(), 'Warp should wait for an image with no selection'
+    box = image.bounding_box()
+    image.click()
+    pins.first.wait_for()
+    assert panel.is_visible() and page.evaluate("warpState.id === 'Target' && sel.length === 1 && sel[0] === 'Target'")
+
+    # The yellow square is deliberately away from the default grid points.
+    old_count = pins.count()
+    x, y = box['x'] + box['width']*.4, box['y'] + box['height']*.6
+    page.keyboard.down('Alt')
+    try:
+        page.mouse.click(x, y)
+    finally:
+        page.keyboard.up('Alt')
+    assert pins.count() == old_count + 1, 'Alt-click must add a pin'
+    assert page.evaluate('warpState.pins.every(p => p.px === p.qx && p.py === p.qy)'), 'A new pin warped untouched pixels'
+    added = page.locator(f'[data-warp="{old_count}"]')
+    pins.nth(4).click(modifiers=['Shift'])
+    start = added.bounding_box()
+    page.mouse.move(start['x'] + start['width']/2, start['y'] + start['height']/2)
+    page.mouse.down()
+    page.mouse.move(x+32, y+16, steps=5)
+    page.mouse.up()
+    page.wait_for_function('i => warpState.pins[i].qx - warpState.pins[i].px > 5', arg=old_count)
+    assert page.evaluate("""i => {
+        const [fixed, center, added] = [0, 4, i].map(n => warpState.pins[n]);
+        return fixed.px === fixed.qx && fixed.py === fixed.qy &&
+            Math.abs((center.qx-center.px) - (added.qx-added.px)) < 0.001 &&
+            Math.abs((center.qy-center.py) - (added.qy-added.py)) < 0.001;
+    }""", old_count), 'Shift-selected pins must move together without moving other pins'
+    assert page.evaluate('[snapshot(), undoStack.length]') == initial, 'Preview changed the project'
+    panel.locator('#warpApply').click()
+    panel.wait_for(state='hidden')
+    assert page.evaluate("""() => {
+        const target = byId('Target');
+        return target.group === 'pair' && target.asset !== 'meshSource' &&
+            assets[target.asset].startsWith('data:image/png') && assets[target.asset] !== assets.meshSource &&
+            byId('Partner').asset === 'meshSource';
+    }"""), 'Apply must create a new bitmap for the target only'
+    page.keyboard.press('Control+z')
+    assert page.evaluate('[snapshot(), undoStack.length]') == initial, 'One undo should restore both originals'
+
+    for shortcut in ('w', 'Control+Shift+d'):
+        page.locator('#layerList .lrow[data-id="Target"] .lname').click()
+        page.keyboard.press(shortcut)
+        assert page.evaluate('doc.shapes.length === 2'), f'{shortcut} duplicated the target'
+        pins.first.wait_for()
+        assert pins.count() == old_count and page.evaluate("warpState.id === 'Target'")
+        if shortcut == 'w':
+            pins.nth(4).click()
+            page.keyboard.press('Backspace')
+            assert pins.count() == old_count - 1 and page.evaluate('doc.shapes.length === 2')
+            page.keyboard.press('Escape')
+        else:
+            panel.locator('#warpCancel').click()
+        panel.wait_for(state='hidden')
+        assert not pins.count() and page.evaluate('[snapshot(), undoStack.length]') == initial
+
+
 def check_file_handler(page):
     # Only simulate the OS hand-off. Chromium supplies the real file handle and
     # its writer in the test context's private filesystem.
@@ -224,6 +309,8 @@ def check_file_handler(page):
 def check(root, browser):
     editor = root / 'figure-editor.html'
     assert editor.read_bytes() == (HERE.parent / 'figure-editor.html').read_bytes(), 'Rebuild ZIP first'
+    for file in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'LICENSES/Apache-2.0.txt'):
+        assert (root / file).read_bytes() == (HERE.parent / file).read_bytes(), file
     spec = importlib.util.spec_from_file_location('serve', root / 'serve.py')
     serve = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(serve)
@@ -239,11 +326,34 @@ def check(root, browser):
     page = new_page()
     page.goto(editor.as_uri())
     assert page.evaluate("typeof flCommand === 'function' && !document.querySelector('link[rel=manifest]')")
+    logo = page.get_by_role('img', name='LazyFig', exact=True)
+    assert logo.is_visible()
+    for width in (900, 1191, 1440):
+        page.set_viewport_size({'width': width, 'height': 720})
+        mark = logo.bounding_box()
+        new = page.locator('#btnNew').bounding_box()
+        help_button = page.locator('#btnHelp').bounding_box()
+        assert mark['x'] + mark['width'] < new['x']
+        assert help_button['y'] < mark['y'] + mark['height']
+    page.set_viewport_size({'width': 1280, 'height': 720})
+    assert page.title().endswith('LazyFig 圖稿編輯器')
+    page.locator('#btnHelp').click()
+    page.locator('#licenseInfo > summary').click()
+    for section, file in (('#agplText', 'LICENSE'), ('#apacheText', 'LICENSES/Apache-2.0.txt')):
+        block = page.locator(section)
+        block.locator('..').locator('summary').click()
+        assert block.is_visible() and block.text_content() == (root / file).read_text(encoding='utf-8')
+    page.keyboard.press('Escape')
+    page.locator('#helpDlg').wait_for(state='hidden')
     check_text_tools(page)
     page.close()
     page = new_page()
     page.goto(editor.as_uri())
     check_layer_groups(page)
+    page.close()
+    page = new_page()
+    page.goto(editor.as_uri())
+    check_mesh_warp(page)
     page.close()
     page = new_page()
     with serve.create_server(port=0) as server:
@@ -258,6 +368,7 @@ def check(root, browser):
             app = cdp.send('Page.getAppManifest')
             assert not app['errors'], app['errors']
             manifest = json.loads(app['data'])
+            assert manifest['name'] == 'LazyFig Preview' and manifest['short_name'] == 'LazyFig'
             assert manifest['file_handlers'][0]['accept']['application/x-figurelab-sloth'] == ['.sloth']
             assert manifest['display'] == 'standalone'
             issues = cdp.send('Page.getInstallabilityErrors')['installabilityErrors']
@@ -278,12 +389,13 @@ def check(root, browser):
     """)
     response = page.reload()
     assert response.from_service_worker
-    assert page.evaluate("typeof flCommand === 'function' && document.title.includes('圖稿編輯器')")
+    assert page.evaluate("typeof flCommand === 'function' && document.title.endsWith('LazyFig 圖稿編輯器')")
     assert page.evaluate("fetch('/icon-512.png').then(r => r.ok)")
     check_file_handler(page)
+    assert page.title().endswith('LazyFig 圖稿編輯器')
     assert not errors, errors
     context.close()
-    print(f'PASS Chromium {browser.version}: portable HTML, text selection and editing, layer groups, manifest, installability, offline reload, .sloth launch, Save and Save As')
+    print(f'PASS Chromium {browser.version}: portable HTML, text selection and editing, layer groups, mesh warp, manifest, installability, offline reload, .sloth launch, Save and Save As')
 
 
 if __name__ == '__main__':

@@ -1,4 +1,5 @@
-// FigureLab — native macOS shell around the single-file editor.
+// SPDX-License-Identifier: AGPL-3.0-only
+// LazyFig — native macOS shell around the single-file editor.
 //
 // The page is served over a custom app:// scheme rather than file://, because
 // WebKit gives file:// pages an opaque origin where localStorage (the editor's
@@ -111,7 +112,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
         window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "FigureLab"
+        window.title = "LazyFig"
         // A slim titlebar tinted like the app's own chrome: it stays draggable and
         // keeps the traffic lights clear of the page, without a second title.
         window.titlebarAppearsTransparent = true
@@ -202,7 +203,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
                 let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
                 guard values.isRegularFile == true, let size = values.fileSize, size <= 512 * 1024 * 1024 else {
                     throw NSError(domain: "FigureLab", code: 1,
-                        userInfo: [NSLocalizedDescriptionKey: "請選擇不超過 512 MB 的 FigureLab 專案檔。"])
+                        userInfo: [NSLocalizedDescriptionKey: "請選擇不超過 512 MB 的 LazyFig 專案檔。"])
                 }
                 let file = url.pathExtension.lowercased() == "sloth" ? try ProjectDestination(url) : nil
                 let data = try Data(contentsOf: url).base64EncodedString()
@@ -259,14 +260,14 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(item("關於 FigureLab", #selector(about), ""))
+        appMenu.addItem(item("關於 LazyFig", #selector(about), ""))
         appMenu.addItem(.separator())
-        appMenu.addItem(std("隱藏 FigureLab", #selector(NSApplication.hide(_:)), "h"))
+        appMenu.addItem(std("隱藏 LazyFig", #selector(NSApplication.hide(_:)), "h"))
         appMenu.addItem(std("隱藏其他", #selector(NSApplication.hideOtherApplications(_:)),
                             "h", [.command, .option]))
         appMenu.addItem(std("顯示全部", #selector(NSApplication.unhideAllApplications(_:)), ""))
         appMenu.addItem(.separator())
-        appMenu.addItem(std("結束 FigureLab", #selector(NSApplication.terminate(_:)), "q"))
+        appMenu.addItem(std("結束 LazyFig", #selector(NSApplication.terminate(_:)), "q"))
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -439,8 +440,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
 
     @objc func about() {
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "FigureLab",
-            .init(rawValue: "Copyright"): "圖稿排版與標註工具　支援 PSD 圖層與 Illustrator 檔"
+            .applicationName: "LazyFig",
+            .init(rawValue: "Copyright"): "© 2026 LazyFig contributors · AGPL-3.0-only\n授權與原始碼資訊請見「說明」。"
         ])
     }
 
@@ -543,7 +544,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigat
             return
         }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = body["name"] as? String ?? "FigureLab.sloth"
+        panel.nameFieldStringValue = body["name"] as? String ?? "LazyFig.sloth"
         panel.allowedContentTypes = [slothType]
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { response in

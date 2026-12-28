@@ -1,4 +1,4 @@
-"""Serve only the in-memory FigureLab preview, from the repository or the ZIP."""
+"""Serve only the in-memory LazyFig preview, from the repository or the ZIP."""
 
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

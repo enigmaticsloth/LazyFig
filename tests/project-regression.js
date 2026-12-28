@@ -73,6 +73,8 @@
     const dv=new DataView(bytes.buffer);
     check(dv.getUint32(16)===1280 && dv.getUint32(20)===960,'Preview keeps source detail and ignores unrelated export settings');
     const chunks=pngChunks(bytes), custom=chunks.find(c=>c.type==='flAB');
+    check(custom && new TextDecoder().decode(bytes.subarray(custom.dataStart,custom.dataStart+10))==='FigureLab\0',
+      'LazyFig preserves the original FigureLab project signature');
     check(custom && bytes[custom.dataStart+PROJECT_MAGIC.length+1]===1,'Project metadata uses compressed private PNG chunk');
     const url=URL.createObjectURL(blob), im=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});
     canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;ctx.drawImage(im,0,0);URL.revokeObjectURL(url);

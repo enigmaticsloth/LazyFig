@@ -1,5 +1,5 @@
 # Build artifacts
-FigureLab.app/
+*.app/
 mac-app/icon.iconset/
 mac-app/.bin-*
 artifacts/

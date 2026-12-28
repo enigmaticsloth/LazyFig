@@ -1,4 +1,4 @@
-# FigureLab 1.2 操作與效能盤點
+# LazyFig 1.2 操作與效能盤點
 
 日常工作可以繼續用 Mac 版。跨平台試用時，先存一份 `.sloth`，再用 Chrome 或 Edge 開啟解壓縮後的 `figure-editor.html`。兩個版本共用同一份編輯器。各環境的自動備份分開儲存，跨機請帶專案檔。詳見[預覽版使用說明](preview/README.md)。
 

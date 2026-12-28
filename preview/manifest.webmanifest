@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "FigureLab Preview",
-  "short_name": "FigureLab",
+  "name": "LazyFig Preview",
+  "short_name": "LazyFig",
   "description": "離線圖稿排版與標註工具",
   "lang": "zh-Hant",
   "start_url": "/",

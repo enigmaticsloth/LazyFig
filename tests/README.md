@@ -1,82 +1,92 @@
-# WebKit regressions
+# Testing LazyFig
 
-These tests use the same WebKit engine as the macOS application, including its
-native TIFF decoder. Each run uses an isolated, nonpersistent website data store;
-it does not read or modify the running application's autosave.
+Run these commands from the repository root in a graphical macOS session.
+Install Xcode or the Xcode Command Line Tools for the Swift compiler and macOS
+SDK. The WebKit tests use the same engine and TIFF decoder as the Mac app.
+Each run opens its own window and uses temporary browser storage, leaving
+your normal autosave untouched.
 
-Compile the runner (adjust the SDK path if needed):
+For the cross-platform ZIP, see the [Chromium smoke test](../preview/README.md#build-and-test-the-zip-from-source).
+It runs independently of the Mac tests.
+
+## Run the eight WebKit suites
+
+Compile the runner and create the output directory.
 
 ```sh
-swiftc -module-cache-path /tmp/figurelab-swift-cache tests/webkit-runner.swift -o /tmp/figurelab-webkit-runner
+swiftc -module-cache-path /tmp/lazyfig-swift-cache tests/webkit-runner.swift -o /tmp/lazyfig-webkit-runner
 mkdir -p artifacts
 ```
 
-Run the supplied Fig.1 project regression with absolute paths:
+These suites generate their own test data. The dash in the second argument
+tells the runner to skip loading an external project.
 
 ```sh
-/tmp/figurelab-webkit-runner /path/to/figure-editor.html /path/to/Fig.1.json /path/to/tests/editor-regression.js /path/to/artifacts
+(
+  for suite in project workspace render paper layer-import psd-text preview group-order
+  do
+    /tmp/lazyfig-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/$suite-regression.js" "$PWD/artifacts" || exit 1
+  done
+)
 ```
 
-This exercises the reported 1024-pixel canvas fixture: text spaces and IME,
-undo, retained SVG nodes during movement, multi-selection resize, exact and
-detail-preserving export dimensions, original TIFF decoding, and autosave/restore
-of the large project. It writes high-resolution PNG and TIFF examples to the
-output directory. Generated scientific data is ignored by Git.
+Each run prints its checks and exits with a nonzero status on failure. The
+loop stops at the first failing suite. To rerun one suite, use the command
+inside the loop and replace `$suite` with a name from the table.
 
-Use `render-regression.js` in place of `editor-regression.js` for generated shape
-fixtures covering rotation, opacity, line and arrow styling, paths, text, layer
-order, transparency, and preservation of imports larger than 5000 pixels. The
-project argument can be `-` for suites that generate their own fixtures.
+| Suite | What it checks |
+| --- | --- |
+| `project` | Opening and saving multiple tabs, original images, hidden layers, legacy JSON and `.figurelab.png` files, snapshot consistency, corruption handling, uncompressed storage, drops, Finder opens, and recovery after reload |
+| `workspace` | Save destinations, cancellation, external changes, shortcuts, edits during a save, undo, and merged projects |
+| `render` | Rotation, opacity, lines, arrows, paths, text, stacking, transparency, and imports over 5,000 pixels |
+| `paper` | A4 in both orientations, fit on screen, first import, export dimensions, SVG physical size, and PDF page boxes at 300 ppi |
+| `layer-import` | PDF-compatible AI and PDF samples with optional layers, stacking, transparency, text position and rotation, edits, reopening, and fallback behavior |
+| `psd-text` | Editable and unsupported text styles in generated PSD and PSB files |
+| `preview` | Canceling background removal and warp previews, ignoring stale updates, and matching reference masks |
+| `group-order` | Group membership, stacking, visibility, duplication, alignment, distribution, undo, and reopening |
 
-Use `project-regression.js` with project argument `-` to test editable PNG
-save/reopen, original images, groups and hidden layers, multiple tabs, snapshot
-consistency during an asynchronous save, old JSON compatibility, PNG corruption
-checks, and the uncompressed fallback. This suite also performs full page reloads
-with IndexedDB and legacy backups present: startup stays blank, the backup is
-preserved, and explicit recovery still works. It writes a generated sample
-`editable-project.sloth` suitable for testing Finder Quick Look after registering
-the updated macOS app. It also tests `.sloth` saves, drop events without a MIME
-type, the native Finder-open bridge, and compatibility with `.figurelab.png`.
+The `project` suite writes `artifacts/editable-project.sloth`. After macOS
+registers LazyFig, select that file in Finder and press Space to check its
+Quick Look preview. Git ignores the `artifacts` directory.
 
-The tests need a macOS graphical session. All test windows and data stores are
-owned by the runner, which exits after reporting success or failure.
-
-## Generated fixtures and benchmarks
-
-From the repository root, after compiling the runner above, run
+## Test native Mac saves
 
 ```sh
-for suite in project workspace render paper layer-import psd-text preview group-order; do
-  /tmp/figurelab-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/$suite-regression.js" "$PWD/artifacts" || exit 1
-done
-/tmp/figurelab-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/performance.js" "$PWD/artifacts"
+swiftc -module-cache-path /tmp/lazyfig-swift-cache -D NATIVE_SAVE_TEST mac-app/main.swift tests/native-save.swift -o /tmp/lazyfig-native-save
+/tmp/lazyfig-native-save "$PWD/figure-editor.html"
 ```
 
-- `workspace` tests file destinations, changed-on-disk detection, cancellation,
-  keyboard shortcuts, edits during save, undo and multi-tab merges.
-- `paper` measures on-screen A4 proportions, first-import behaviour, pixel
-  dimensions, SVG physical sizes and both 300 ppi PDF MediaBoxes.
-- `layer-import` builds PDF 1.5 fixtures with optional content. Both .ai and
-  .pdf extensions exercise the PDF-compatible path. It checks stacking,
-  transparency, label placement, rotation, edits, reopening and safe fallback.
-- `psd-text` builds PSD/PSB type descriptors and tests supported and unsupported styles.
-- `group-order` checks folder membership, layering, visibility, duplication,
-  alignment, distribution, undo and project reopening.
-- `preview` tests reversible background and warp previews, stale work and mask equivalence.
-- `performance.js` reports warm medians for synchronous SVG updates, mask
-  calculation, PNG conversion and project encoding. Run the same script with
-  the same engine on each revision. It does not measure time to display a frame.
+This test opens a temporary `.sloth` through the app's file-open delegate and
+sends Command+Shift+S and Command+S through the AppKit menu. It intercepts
+Save As before the native picker opens, saves twice to disk, reads back the
+second edit, and checks that an external change blocks the next write.
 
-## Native disk writes
+## Measure performance
+
+Use the compiled WebKit runner with the same machine, WebKit version, and
+benchmark script for each revision.
 
 ```sh
-swiftc -module-cache-path /tmp/figurelab-swift-cache -D NATIVE_SAVE_TEST mac-app/main.swift tests/native-save.swift -o /tmp/figurelab-native-save
-/tmp/figurelab-native-save "$PWD/figure-editor.html"
+/tmp/lazyfig-webkit-runner "$PWD/figure-editor.html" - "$PWD/tests/performance.js" "$PWD/artifacts"
 ```
 
-This test delivers a temporary .sloth through the app's file-open delegate,
-dispatches Cmd+Shift+S and Cmd+S through AppKit's menu, verifies the
-Save As command, writes twice, and checks that external changes block the
-next write. The native Save As panel is intercepted before it opens.
-For actual Chromium pointer events, offline startup and FileSystemFileHandle
-tests, follow [the preview instructions](../preview/README.md).
+The benchmark reports median times after a warm-up for synchronous SVG
+updates, background masks, PNG conversion, and project encoding. SVG timings
+exclude the time to display a frame. Encoding timings exclude disk writes.
+
+## Run the optional large-project regression
+
+This test requires a separate `Fig.1.json` fixture. The repository does not
+include it. The test expects a 1,024-pixel-wide canvas at 300 ppi, editable
+text, and high-resolution images that yield an export over 6,000 pixels wide
+when preserving source detail. Replace the example project path with the
+absolute path to the fixture.
+
+```sh
+/tmp/lazyfig-webkit-runner "$PWD/figure-editor.html" "/path/to/Fig.1.json" "$PWD/tests/editor-regression.js" "$PWD/artifacts"
+```
+
+The test checks PNG and TIFF decoding, spaces and input method composition,
+undo, SVG node reuse while dragging, proportional resizing, export dimensions,
+and autosave recovery. It writes `artifacts/Fig.1-high-resolution.png` and
+`artifacts/Fig.1-high-resolution.tif`.

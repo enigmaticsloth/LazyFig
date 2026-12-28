@@ -11,7 +11,7 @@
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     const install = document.createElement('button');
-    install.textContent = '安裝 FigureLab';
+    install.textContent = '安裝 LazyFig';
     install.className = 'primary';
     install.onclick = async () => {
       install.remove();
@@ -22,7 +22,7 @@
   });
 
   navigator.serviceWorker.register('/worker.js', { updateViaCache: 'none' }).then(reg => {
-    const showUpdate = () => { status.textContent = '新版已備妥，儲存後關閉所有 FigureLab 預覽視窗再重開'; };
+    const showUpdate = () => { status.textContent = '新版已備妥，儲存後關閉所有 LazyFig 預覽視窗再重開'; };
     if (reg.waiting) showUpdate();
     reg.addEventListener('updatefound', () => {
       const next = reg.installing;
