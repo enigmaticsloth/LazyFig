@@ -4,6 +4,11 @@
 
 **An offline editor for assembling scientific figures on macOS and Windows.**
 
+**[Download LazyFig 1.2](https://github.com/enigmaticsloth/LazyFig/releases/tag/v1.2)** · [Mac app (Apple silicon and Intel)][mac-zip] · [Browser preview (Windows and macOS)][preview-zip]
+
+[mac-zip]: https://github.com/enigmaticsloth/LazyFig/releases/download/v1.2/LazyFig-macOS-universal.zip
+[preview-zip]: https://github.com/enigmaticsloth/LazyFig/releases/download/v1.2/LazyFig-Preview.zip
+
 > Dear Adobe, I just wanted to move panel B two millimeters to the left.
 > Why does finding the right tool feel like a semester-long course with monthly tuition?
 
@@ -40,9 +45,14 @@ mesh pins, and the tentacles drift together. Every path stays editable.
 
 ## Quick start
 
-Download a copy of this repository, extract it, and open
-[`figure-editor.html`](figure-editor.html) in desktop Chrome or Edge.
-The editor runs locally without an account, a server, or an internet connection.
+- **Mac app (macOS 11 or later, Apple silicon and Intel).** [Download the Mac ZIP][mac-zip],
+  unzip it, and drag `LazyFig.app` to Applications. Double-click the app to open it.
+  The app has an ad hoc signature and is not notarized by Apple. If macOS blocks
+  it, use the browser preview below.
+- **Browser preview (Windows and macOS).** [Download LazyFig-Preview.zip][preview-zip],
+  extract it, and open `figure-editor.html` in desktop Chrome or Edge.
+  You can also open [`figure-editor.html`](figure-editor.html) directly from a
+  local copy of this repository. Both options work offline without Python.
 
 On first launch, choose **English** or **Traditional Chinese**. To switch later,
 open **Settings** with the gear in the top right. The Mac app also has
@@ -65,7 +75,8 @@ Switching languages leaves your projects, layer names and undo history intact.
    resulting pixel dimensions before sending the exported file to a journal.
 
 For a standalone window, follow the [desktop preview guide](preview/README.md).
-For TIFF input or native Mac menus and file dialogs, use the [Mac build](#build-and-test).
+For TIFF input or native Mac menus and file dialogs, use the [Mac app][mac-zip]
+or [build it from source](#build-and-test).
 
 ## Everyday controls
 
